@@ -26,6 +26,12 @@ export interface Reclamo {
   estado_verificacion: string | null;
   resultado_verificacion: string | null;
   updated_at?: string | null;
+  /* Relevamiento de NO resueltos (columnas agregadas por supabase/relevamiento.sql) */
+  relevamiento_detalle?: string | null;
+  relevamiento_mensaje_id?: string | null;
+  relevamiento_detalle_por?: string | null;
+  relevamiento_exportado_at?: string | null;
+  relevamiento_exportado_por?: string | null;
 }
 
 /** Datos que se importan (sin id) */

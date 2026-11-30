@@ -196,6 +196,93 @@ export async function marcarContestado(reclamoId: string) {
   }
 }
 
+/* ---------------- Relevamiento: detalle y respuesta SÍ/NO ---------------- */
+
+const errorPermiso = (e: { message: string }) =>
+  /row-level security|permission|column .* does not exist|schema cache/i.test(e.message)
+    ? new Error("La base no lo permitió o le faltan columnas: ejecutá supabase/relevamiento.sql en Supabase.")
+    : new Error(e.message);
+
+/** Elige el mensaje del vecino que se exporta como detalle (null para quitarlo) */
+export async function elegirDetalle(reclamoId: string, detalle: { texto: string; mensajeId: string | null } | null) {
+  const cambios = {
+    relevamiento_detalle: detalle?.texto ?? null,
+    relevamiento_mensaje_id: detalle?.mensajeId ?? null,
+    relevamiento_detalle_por: detalle ? await emailActual() : null,
+  };
+  if (!supabase) {
+    const d = leerDemo();
+    const r = d.reclamos.find((x) => x.id === reclamoId);
+    if (r) Object.assign(r, cambios);
+    guardarDemo(d);
+    return;
+  }
+  const { data, error } = await supabase.from("reclamos").update(cambios).eq("id", reclamoId).select("id");
+  if (error) throw errorPermiso(error);
+  if (!data?.length) throw new Error("La base no permitió guardar el detalle: ejecutá supabase/admin.sql.");
+}
+
+/**
+ * Corrige la respuesta del vecino (cuando tocó SÍ o NO por error) en su última notificación,
+ * y deja una nota en el chat con quién lo cambió. No se le envía nada al vecino.
+ */
+export async function cambiarRespuesta(reclamoId: string, nueva: "si" | "no", anterior: string) {
+  const ahora = new Date().toISOString();
+  const quien = await emailActual();
+  const cambios = { estado: nueva === "si" ? "respondido_si" : "respondido_no", respuesta_usuario: nueva, updated_at: ahora };
+  const nota = {
+    reclamo_id: reclamoId,
+    direccion: "saliente" as const,
+    origen: "operador" as const,
+    tipo: "nota",
+    contenido: `Respuesta cambiada de ${anterior} a ${nueva === "si" ? "SÍ" : "NO"}`,
+    enviado_por: quien,
+  };
+  if (!supabase) {
+    const d = leerDemo();
+    const n = d.notificaciones.filter((x) => x.reclamo_id === reclamoId).sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+    if (!n) throw new Error("Este reclamo no tiene ninguna notificación.");
+    Object.assign(n, cambios, { respondido_at: n.respondido_at ?? ahora });
+    d.mensajes.push({ ...nota, id: crypto.randomUUID(), created_at: ahora });
+    guardarDemo(d);
+    return;
+  }
+  const { data: ult, error: e1 } = await supabase
+    .from("whatsapp_notificaciones")
+    .select("id,respondido_at")
+    .eq("reclamo_id", reclamoId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (e1) throw errorPermiso(e1);
+  if (!ult) throw new Error("Este reclamo no tiene ninguna notificación.");
+  const { data, error } = await supabase
+    .from("whatsapp_notificaciones")
+    .update({ ...cambios, respondido_at: (ult as { respondido_at: string | null }).respondido_at ?? ahora })
+    .eq("id", (ult as { id: string }).id)
+    .select("id");
+  if (error) throw errorPermiso(error);
+  if (!data?.length) throw new Error("La base no permitió el cambio: ejecutá supabase/relevamiento.sql en Supabase.");
+  const { error: e3 } = await supabase.from("whatsapp_mensajes").insert(nota);
+  if (e3) throw errorPermiso(e3);
+}
+
+/** Marca reclamos como exportados en el relevamiento */
+export async function marcarExportados(ids: string[]) {
+  const cambios = { relevamiento_exportado_at: new Date().toISOString(), relevamiento_exportado_por: await emailActual() };
+  if (!supabase) {
+    const d = leerDemo();
+    const set = new Set(ids);
+    d.reclamos.forEach((r) => set.has(r.id) && Object.assign(r, cambios));
+    guardarDemo(d);
+    return;
+  }
+  for (let i = 0; i < ids.length; i += 150) {
+    const { error } = await supabase.from("reclamos").update(cambios).in("id", ids.slice(i, i + 150));
+    if (error) throw errorPermiso(error);
+  }
+}
+
 /* ---------------- Chat ---------------- */
 
 export type EnvioChat = { tipo: "texto"; mensaje: string } | { tipo: "plantilla"; plantilla: string; idioma: string; parametros: string[]; texto: string };

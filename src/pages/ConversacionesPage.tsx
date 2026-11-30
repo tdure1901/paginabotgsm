@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { AlertTriangle, ArrowLeft, Bot, CheckCircle2, FileText, Loader2, MapPin, Phone, Search, SendHorizontal, UserRound } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowLeftRight, Bot, CheckCircle2, ClipboardList, FileText, Loader2, MapPin, Phone, Pin, Search, SendHorizontal, UserRound, X } from "lucide-react";
 import { Avatar, EstadoBadge, Vacio } from "../components/ui";
 import Composer from "../components/Composer";
 import { useDatos } from "../lib/useDatos";
 import { useFicha } from "../lib/useFicha";
 import { ESTADOS, estadoReclamo, fechaHora, hora, nombreLindo, telefonoLindo, v, type EstadoVisible } from "../lib/format";
-import { CHAT_MANUAL_HABILITADO, marcarContestado } from "../lib/api";
+import { CHAT_MANUAL_HABILITADO, cambiarRespuesta, elegirDetalle, marcarContestado } from "../lib/api";
+import type { EventoChat } from "../lib/hilo";
 import { cargarConversaciones, LIMITE_CONVERSACIONES, type FiltroConv } from "../lib/consultas";
 import type { Conversacion } from "../lib/types";
 
@@ -82,6 +83,24 @@ export default function ConversacionesPage() {
   const activo = ficha.reclamo;
   const hilo = ficha.hilo;
   const estActivo: EstadoVisible | null = activo ? estadoReclamo(activo, ficha.ultimaNotif) : null;
+  // Relevamiento: mensaje elegido como detalle y cambio de respuesta SÍ/NO
+  const [cambiando, setCambiando] = useState<"si" | "no" | null>(null);
+  const puedeCambiarRespuesta = !!ficha.ultimaNotif && (estActivo === "si" || estActivo === "no" || estActivo === "respondido_otro");
+  const esDetalle = (m: EventoChat) =>
+    !!activo?.relevamiento_detalle &&
+    (m.mensajeId ? activo.relevamiento_mensaje_id === m.mensajeId : !activo.relevamiento_mensaje_id && activo.relevamiento_detalle === m.contenido);
+
+  async function alternarDetalle(m: EventoChat) {
+    if (!reclamoId) return;
+    setErrorMarca("");
+    try {
+      await elegirDetalle(reclamoId, esDetalle(m) ? null : { texto: m.contenido, mensajeId: m.mensajeId ?? null });
+      ficha.refrescar();
+    } catch (e) {
+      setErrorMarca(e instanceof Error ? e.message : String(e));
+    }
+  }
+
   // Lo último del chat es del vecino: se puede marcar como contestado sin mandarle nada
   const esperaRespuesta = hilo.length > 0 && hilo[hilo.length - 1].direccion === "entrante";
 
@@ -199,6 +218,15 @@ export default function ConversacionesPage() {
               </div>
             </div>
             {estActivo && <EstadoBadge estado={estActivo} />}
+            {puedeCambiarRespuesta && (
+              <button
+                className="btn border border-slate-200 bg-white py-1.5 text-xs text-slate-700 hover:bg-slate-50"
+                onClick={() => setCambiando(estActivo === "si" ? "no" : "si")}
+                title="Corregir si el vecino respondió SÍ o NO por error"
+              >
+                <ArrowLeftRight size={14} /> Cambiar respuesta
+              </button>
+            )}
             {esperaRespuesta && (
               <button
                 className="btn border border-slate-200 bg-white py-1.5 text-xs text-slate-700 hover:bg-slate-50"
@@ -215,6 +243,17 @@ export default function ConversacionesPage() {
 
           <div className="flex-1 overflow-y-auto px-4 py-4 md:px-8">
             {hilo.map((m, i) => {
+              if (m.tipo === "nota") {
+                return (
+                  <div key={m.id} className="my-3 flex items-center gap-2 text-[11px] text-amber-700">
+                    <span className="h-px flex-1 bg-amber-200" />
+                    <ArrowLeftRight size={13} />
+                    {m.contenido}
+                    {m.enviadoPor ? ` por ${m.enviadoPor}` : ""} · {fechaHora(m.fecha)}
+                    <span className="h-px flex-1 bg-amber-200" />
+                  </div>
+                );
+              }
               if (m.tipo === "cierre") {
                 return (
                   <div key={m.id} className="my-3 flex items-center gap-2 text-[11px] text-emerald-700">
@@ -235,9 +274,9 @@ export default function ConversacionesPage() {
                       <span className="rounded-full bg-white px-3 py-1 text-[11px] font-medium text-slate-500 capitalize shadow-sm">{diaSeparador(m.fecha)}</span>
                     </div>
                   )}
-                  <div className={`mb-2 flex ${sale ? "justify-end" : "justify-start"}`}>
+                  <div className={`group mb-2 flex items-center gap-1.5 ${sale ? "justify-end" : "justify-start"}`}>
                     <div
-                      className={`max-w-[80%] rounded-2xl px-3.5 py-2 text-sm shadow-sm md:max-w-[65%] ${
+                      className={`max-w-[80%] rounded-2xl px-3.5 py-2 text-sm shadow-sm md:max-w-[65%] ${!sale && esDetalle(m) ? "ring-2 ring-amber-400 " : ""}${
                         sale ? (op ? "rounded-br-sm bg-brand-700 text-white" : "rounded-br-sm bg-brand-100 text-slate-800") : "rounded-bl-sm bg-white text-slate-800"
                       } ${m.tipo === "notificacion" ? "italic" : ""}`}
                     >
@@ -254,7 +293,21 @@ export default function ConversacionesPage() {
                       )}
                       <div className="whitespace-pre-wrap">{m.contenido}</div>
                       <div className={`mt-0.5 text-right text-[10px] not-italic ${op ? "text-brand-100" : "text-slate-400"}`}>{hora(m.fecha)}</div>
+                      {!sale && esDetalle(m) && (
+                        <div className="mt-1 flex items-center gap-1 border-t border-amber-100 pt-1 text-[10px] font-semibold text-amber-700 uppercase">
+                          <Pin size={10} /> Detalle del relevamiento
+                        </div>
+                      )}
                     </div>
+                    {!sale && (estActivo === "no" || esDetalle(m)) && (
+                      <button
+                        onClick={() => alternarDetalle(m)}
+                        className={`shrink-0 rounded-full p-1.5 transition ${esDetalle(m) ? "bg-amber-100 text-amber-700" : "text-slate-400 opacity-0 group-hover:opacity-100 hover:bg-white hover:text-amber-700"}`}
+                        title={esDetalle(m) ? "Quitar como detalle" : "Usar este mensaje como detalle del relevamiento"}
+                      >
+                        {esDetalle(m) ? <X size={14} /> : <Pin size={14} />}
+                      </button>
+                    )}
                   </div>
                 </div>
               );
@@ -328,7 +381,78 @@ export default function ConversacionesPage() {
             </div>
             {activo.texto_respuesta && <p className="mt-1 line-clamp-4 text-slate-600">{activo.texto_respuesta}</p>}
           </div>
+          {(estActivo === "no" || activo.relevamiento_detalle) && (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3">
+              <div className="mb-1 flex items-center gap-1.5 text-xs font-medium text-amber-800 uppercase">
+                <ClipboardList size={13} /> Relevamiento
+              </div>
+              {activo.relevamiento_detalle ? (
+                <p className="text-slate-700">“{activo.relevamiento_detalle}”</p>
+              ) : (
+                <p className="text-xs text-amber-800">Sin detalle. Pasá el mouse sobre un mensaje del vecino y tocá 📌 para elegirlo.</p>
+              )}
+              <div className="mt-1 text-[11px] text-slate-500">
+                {activo.relevamiento_exportado_at ? `Exportado el ${fechaHora(activo.relevamiento_exportado_at)}` : "Nunca exportado"}
+              </div>
+            </div>
+          )}
         </aside>
+      )}
+      {cambiando && activo && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-slate-900/40 p-4" onClick={() => setCambiando(null)}>
+          <div className="card w-full max-w-sm space-y-4 p-5" onClick={(e) => e.stopPropagation()}>
+            <h3 className="flex items-center gap-2 font-semibold text-slate-900">
+              <ArrowLeftRight size={18} className="text-amber-600" /> Cambiar la respuesta del vecino
+            </h3>
+            <div className="space-y-2 text-sm text-slate-700">
+              <p>
+                Reclamo <b>{activo.numero_reclamo}</b> · {nombreLindo(activo.solicitante)}
+              </p>
+              <div className="flex items-center justify-center gap-3 rounded-lg bg-slate-50 py-3 text-base">
+                <span className="rounded-full bg-slate-200 px-3 py-1 font-semibold text-slate-600 line-through">{estActivo ? ESTADOS[estActivo].corto : "—"}</span>
+                <ArrowLeftRight size={16} className="text-slate-400" />
+                <span className={`rounded-full px-3 py-1 font-semibold ${cambiando === "si" ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700"}`}>{cambiando === "si" ? "SÍ" : "NO"}</span>
+              </div>
+              <div className="flex gap-2 text-xs">
+                Cambiar a:
+                {(["si", "no"] as const).map((x) => (
+                  <label key={x} className="flex items-center gap-1">
+                    <input type="radio" className="accent-teal-700" checked={cambiando === x} onChange={() => setCambiando(x)} /> {x === "si" ? "SÍ" : "NO"}
+                  </label>
+                ))}
+              </div>
+              <p className="text-xs text-slate-500">
+                Cambia el resultado en Monitoreo y en el Relevamiento. Al vecino no se le envía nada. En el chat queda registrado quién lo cambió.
+              </p>
+            </div>
+            {errorMarca && <div className="text-sm text-rose-600">{errorMarca}</div>}
+            <div className="flex justify-end gap-2">
+              <button className="btn-ghost" disabled={marcando} onClick={() => setCambiando(null)}>
+                Cancelar
+              </button>
+              <button
+                className="btn-primary"
+                disabled={marcando || (estActivo === cambiando)}
+                onClick={async () => {
+                  setMarcando(true);
+                  setErrorMarca("");
+                  try {
+                    await cambiarRespuesta(activo.id, cambiando, estActivo ? ESTADOS[estActivo].corto : "—");
+                    setCambiando(null);
+                    refrescarChats();
+                    ficha.refrescar();
+                  } catch (e) {
+                    setErrorMarca(e instanceof Error ? e.message : String(e));
+                  } finally {
+                    setMarcando(false);
+                  }
+                }}
+              >
+                {marcando && <Loader2 size={16} className="animate-spin" />} Confirmar cambio
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
