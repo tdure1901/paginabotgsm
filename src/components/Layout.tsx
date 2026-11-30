@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from "react-router-dom";
-import { BarChart3, MessagesSquare, UploadCloud, Bot, FlaskConical, LogOut, AlertTriangle, Phone } from "lucide-react";
+import { BarChart3, MessagesSquare, UploadCloud, Bot, FlaskConical, LogOut, AlertTriangle, Phone, Database } from "lucide-react";
 import { MODO_DEMO, salir } from "../lib/api";
 import { useDatos } from "../lib/useDatos";
 
@@ -8,6 +8,7 @@ const NAV = [
   { to: "/monitoreo", label: "Monitoreo", icon: BarChart3 },
   { to: "/conversaciones", label: "Conversaciones", icon: MessagesSquare },
   { to: "/telefonos", label: "Teléfonos", icon: Phone },
+  { to: "/base", label: "Base de datos", icon: Database },
 ];
 
 export default function Layout({ email }: { email?: string }) {
@@ -25,7 +26,7 @@ export default function Layout({ email }: { email?: string }) {
           <div className="leading-tight">
             <div className="font-semibold text-slate-900">Reclamos Bot</div>
             <div className="text-xs text-slate-500">
-              Panel municipal · <span className="font-semibold text-brand-700">Versión 1.0</span>
+              Panel municipal · <span className="font-semibold whitespace-nowrap text-brand-700">Versión 1.0</span>
             </div>
           </div>
         </div>

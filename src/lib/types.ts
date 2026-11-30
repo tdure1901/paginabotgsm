@@ -42,6 +42,8 @@ export interface Notificacion {
   notificado_at?: string | null;
   respondido_at?: string | null;
   telefono_destino?: string | null;
+  last_notification_error?: string | null;
+  notification_attempts?: number | null;
 }
 
 /** Fila de `whatsapp_mensajes` (tabla nueva para el chat del CRM) */
