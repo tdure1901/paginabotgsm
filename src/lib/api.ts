@@ -40,7 +40,7 @@ export async function salir() {
 
 /* ---------------- Modo demo (localStorage) ---------------- */
 
-const LS_KEY = "reclamos-bot-demo-v5";
+const LS_KEY = "reclamos-bot-demo-v6";
 export function leerDemo(): Demo {
   try {
     const raw = localStorage.getItem(LS_KEY);
@@ -52,7 +52,7 @@ export function leerDemo(): Demo {
   guardarDemo(d);
   return d;
 }
-function guardarDemo(d: Demo) {
+export function guardarDemo(d: Demo) {
   try {
     localStorage.setItem(LS_KEY, JSON.stringify(d));
   } catch {

@@ -11,6 +11,7 @@ import CargaPage from "./pages/CargaPage";
 import MonitoreoPage from "./pages/MonitoreoPage";
 import ConversacionesPage from "./pages/ConversacionesPage";
 import TelefonosPage from "./pages/TelefonosPage";
+import BaseDatosPage from "./pages/BaseDatosPage";
 
 function App() {
   const [listo, setListo] = useState(MODO_DEMO);
@@ -36,6 +37,7 @@ function App() {
           <Route path="/carga" element={<CargaPage />} />
           <Route path="/monitoreo" element={<MonitoreoPage />} />
           <Route path="/telefonos" element={<TelefonosPage />} />
+          <Route path="/base" element={<BaseDatosPage />} />
           <Route path="/conversaciones" element={<ConversacionesPage />} />
           <Route path="/conversaciones/:reclamoId" element={<ConversacionesPage />} />
           <Route path="*" element={<Navigate to="/monitoreo" replace />} />

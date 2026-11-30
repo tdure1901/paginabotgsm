@@ -14,6 +14,7 @@ Este manual explica **cómo usarlo**, **cómo agregar motivos y plantillas** y q
    - [Monitoreo](#23-monitoreo)
    - [Conversaciones](#24-conversaciones)
    - [Teléfonos](#25-teléfonos)
+   - [Base de datos](#26-base-de-datos)
 3. [Reglas de elegibilidad](#3-reglas-de-elegibilidad)
 4. [Cómo agregar o quitar un motivo](#4-cómo-agregar-o-quitar-un-motivo)
 5. [Cómo agregar una plantilla de WhatsApp](#5-cómo-agregar-una-plantilla-de-whatsapp)
@@ -195,6 +196,36 @@ Lista de números a los que **nunca** se les manda el aviso (directores, emplead
 - **Quitar:** sus reclamos que cumplan las reglas vuelven a la cola del bot.
 
 > 💡 Usá siempre el campo **Motivo** ("Director de Alumbrado", "Prueba"…). En unos meses nadie se va a acordar por qué está ese número.
+
+---
+
+### 2.6 Base de datos
+
+**Menú: Base de datos**
+
+Sirve para revisar reclamo por reclamo qué pasó con el aviso de WhatsApp y para corregir o borrar datos.
+
+**Pestañas** (con la cantidad de reclamos en cada una):
+
+| Pestaña | Qué muestra |
+|---|---|
+| **No enviados** | Todavía no se mandó el aviso. La columna **Detalle** dice **por qué**: qué regla no se cumple (estado, situación, motivo, teléfono, lista de no elegibles) o "Elegible: se envía en la próxima corrida del bot". Con el desplegable filtrás solo elegibles o solo no elegibles. |
+| **Fallidos** | Meta rechazó el envío. El detalle traduce el error (por ejemplo "El número no tiene WhatsApp") y cuenta los intentos. Después de 3 fallos el bot no reintenta más. |
+| **En envío** | El bot empezó y no terminó. Si quedó así más de un día, se cortó. |
+| **Enviados** | Meta aceptó el aviso y el vecino todavía no respondió. |
+| **Respondidos** | Muestra la respuesta del vecino. |
+
+Se muestran 50 por página. El buscador encuentra por Nro. de reclamo, solicitante o teléfono en toda la base.
+
+**Acciones** (íconos a la derecha de cada fila, o marcando varias filas):
+
+- ✏️ **Editar:** cambiás los datos y, antes de guardar, el panel muestra una tabla **Antes → Después** con cada campo que cambia, incluidos los que se recalculan solos (teléfono normalizado, si es válido, si es elegible). Recién se guarda al tocar **Confirmar y guardar**.
+- 🔁 **Reintentar envío** (fallidos o trabados): borra los avisos fallidos de ese reclamo para que el bot lo vuelva a intentar en la próxima corrida. El contador de intentos vuelve a cero y se pierde el detalle de los errores anteriores.
+  > ⚠️ Si reintentás uno que quedó "en envío", el vecino puede recibir el aviso dos veces: el corte pudo haber sido después de mandarlo.
+- 🗑️ **Borrar:** borra el reclamo **con todos sus avisos y mensajes del chat**. Antes muestra exactamente cuántos de cada uno se van a borrar. Para borrar varios a la vez hay que escribir **BORRAR**.
+  > ⚠️ No se puede deshacer. Si el reclamo vuelve a venir en un archivo, se carga de nuevo como nuevo (y el bot lo vuelve a avisar).
+
+> 💡 Si un reclamo está mal pero no querés que se le avise, en lugar de borrarlo podés agregar su teléfono a la lista de no elegibles (Teléfonos → No elegibles).
 
 ---
 
@@ -490,6 +521,8 @@ Si algún día se usa otro hosting: `npm run build` genera la carpeta `dist/`. H
 | El vecino respondió pero no aparece | El workflow **Respuestas-bot** está apagado, o la notificación no tiene `telefono_destino` | Revisar **Executions** en n8n. |
 | Mensajes que no aparecen en el chat pero sí llegaron | La credencial de Supabase en n8n no es la service_role | Cambiarla. |
 | n8n: "Could not find the 'x' column of '…' in the schema cache" | Falta esa columna, o Supabase no refrescó las columnas | Volver a ejecutar el `.sql` correspondiente (se puede correr varias veces). Termina con `notify pgrst, 'reload schema';`, que refresca las columnas. |
+| Base de datos dice "Falta crear la vista" | No se ejecutó el SQL | Ejecutar `supabase/admin.sql`. |
+| Al editar o borrar: "la base no permitió…" | Faltan permisos en Supabase | Ejecutar `supabase/admin.sql`. |
 | Conversaciones dice "Falta crear la vista de conversaciones" | No se ejecutó el SQL | Ejecutar `supabase/conversaciones.sql`. |
 | La pantalla dice "Falta crear la tabla…" | No se ejecutó el SQL | Ejecutar `supabase/chat.sql` o `supabase/exclusiones.sql`. |
 | El deploy de Cloudflare falla al compilar | Versión de Node vieja | Variable `NODE_VERSION` = `22`. |
@@ -510,6 +543,8 @@ Para cualquier error de n8n: **Executions** → abrir la ejecución en rojo → 
 | `src/lib/api.ts` | Conexión con Supabase y n8n. |
 | `src/pages/` | Una pantalla por sección. |
 | `supabase/chat.sql` | Tabla `whatsapp_mensajes` y vista `ultima_notificacion_por_telefono`. |
+| `supabase/admin.sql` | Vista `reclamos_admin` (estado de envío de cada reclamo) y permisos de edición y borrado para la página Base de datos. |
+| `src/lib/admin.ts` | Lógica de la página Base de datos: filtros, motivos de no envío, traducción de errores de Meta, edición, borrado y reintentos. |
 | `supabase/conversaciones.sql` | Vista `conversaciones` (un chat por fila, para la lista de los 100 más recientes) e índices. |
 | `src/lib/consultas.ts` | Todas las lecturas de la base: período de Monitoreo, límite de chats, consultas puntuales. |
 | `supabase/exclusiones.sql` | Tabla `whatsapp_exclusiones` (no elegibles). |

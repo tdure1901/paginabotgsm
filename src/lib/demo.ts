@@ -116,5 +116,28 @@ export function generarDemo(): { reclamos: Reclamo[]; notificaciones: Notificaci
     { telefono: director.telefono_normalizado!, motivo: "Director de Alumbrado", created_at: new Date(now - 30 * 864e5).toISOString(), creado_por: "demo" },
   ];
 
+  // Envíos fallidos y uno trabado, para la página Base de datos
+  const errorMeta = (code: number, message: string) => JSON.stringify({ error: { message, type: "OAuthException", code, error_data: { details: message } } });
+  reclamos
+    .filter((r) => r.whatsapp_eligible && !notificaciones.some((n) => n.reclamo_id === r.id))
+    .slice(0, 3)
+    .forEach((r, j) => {
+      const base = now - (j + 1) * 2 * 864e5;
+      const intentos = j === 0 ? 3 : 1;
+      for (let k = 0; k < intentos; k++) {
+        const t = new Date(base + k * 6e4).toISOString();
+        notificaciones.push({
+          id: crypto.randomUUID(),
+          created_at: t,
+          updated_at: t,
+          reclamo_id: r.id,
+          estado: j === 2 ? "enviando" : "error",
+          respuesta_usuario: null,
+          telefono_destino: r.telefono_normalizado,
+          last_notification_error: j === 2 ? null : j === 0 ? errorMeta(131026, "Message undeliverable") : errorMeta(132001, "Template name does not exist in the translation"),
+        });
+      }
+    });
+
   return { reclamos, notificaciones, mensajes, exclusiones };
 }
