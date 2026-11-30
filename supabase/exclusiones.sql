@@ -13,7 +13,20 @@ drop policy if exists "usuarios autenticados" on public.whatsapp_exclusiones;
 create policy "usuarios autenticados" on public.whatsapp_exclusiones
   for all to authenticated using (true) with check (true);
 
-alter publication supabase_realtime add table public.whatsapp_exclusiones;
+-- Actualización en tiempo real del panel.
+-- Solo agrega las tablas que todavía no están, así el script se puede correr varias veces sin error.
+do $$
+declare t text;
+begin
+  foreach t in array array['whatsapp_exclusiones'] loop
+    if not exists (
+      select 1 from pg_publication_tables
+      where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t
+    ) then
+      execute format('alter publication supabase_realtime add table public.%I', t);
+    end if;
+  end loop;
+end $$;
 
 -- El panel ya pone whatsapp_eligible = false en los reclamos de estos teléfonos.
 -- Como doble seguro, agregar esta condición al WHERE de la vista reclamos_para_notificar

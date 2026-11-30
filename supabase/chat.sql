@@ -35,10 +35,20 @@ from public.whatsapp_notificaciones
 where telefono_destino is not null
 order by telefono_destino, coalesce(notificado_at, created_at) desc;
 
--- Actualización en tiempo real del panel (ignorar el error si alguna ya estaba agregada)
-alter publication supabase_realtime add table public.whatsapp_mensajes;
-alter publication supabase_realtime add table public.whatsapp_notificaciones;
-alter publication supabase_realtime add table public.reclamos;
+-- Actualización en tiempo real del panel.
+-- Solo agrega las tablas que todavía no están, así el script se puede correr varias veces sin error.
+do $$
+declare t text;
+begin
+  foreach t in array array['whatsapp_mensajes', 'whatsapp_notificaciones', 'reclamos'] loop
+    if not exists (
+      select 1 from pg_publication_tables
+      where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t
+    ) then
+      execute format('alter publication supabase_realtime add table public.%I', t);
+    end if;
+  end loop;
+end $$;
 
 -- Que la API de Supabase vea las columnas nuevas (evita "Could not find the 'x' column ... in the schema cache")
 notify pgrst, 'reload schema';
