@@ -54,7 +54,8 @@ export interface MensajeChat {
   direccion: "saliente" | "entrante";
   origen: "bot" | "operador" | "vecino";
   contenido: string;
-  tipo?: "texto" | "plantilla" | null;
+  /** "texto" | "plantilla" | "cierre" (marca de contestado) desde el panel; desde WhatsApp, el tipo de Meta */
+  tipo?: string | null;
   enviado_por?: string | null;
 }
 

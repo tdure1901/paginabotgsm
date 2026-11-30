@@ -167,6 +167,35 @@ export async function actualizarTelefono(r: Reclamo, nuevo: string, exclusiones:
   return t.valido;
 }
 
+/* ---------------- Marcar como contestado ---------------- */
+
+/**
+ * Guarda en el chat una marca "Marcado como contestado" (no se envía nada por WhatsApp).
+ * Como queda como último mensaje del operador, el chat sale de "Sin contestar";
+ * si el vecino vuelve a escribir, vuelve a aparecer.
+ */
+export async function marcarContestado(reclamoId: string) {
+  const fila = {
+    reclamo_id: reclamoId,
+    direccion: "saliente" as const,
+    origen: "operador" as const,
+    tipo: "cierre",
+    contenido: "Marcado como contestado",
+    enviado_por: await emailActual(),
+  };
+  if (!supabase) {
+    const d = leerDemo();
+    d.mensajes.push({ ...fila, id: crypto.randomUUID(), created_at: new Date().toISOString() });
+    guardarDemo(d);
+    return;
+  }
+  const { error } = await supabase.from("whatsapp_mensajes").insert(fila);
+  if (error) {
+    if (/row-level security|permission/i.test(error.message)) throw new Error("La base no lo permitió: volvé a ejecutar supabase/chat.sql en Supabase.");
+    throw error;
+  }
+}
+
 /* ---------------- Chat ---------------- */
 
 export type EnvioChat = { tipo: "texto"; mensaje: string } | { tipo: "plantilla"; plantilla: string; idioma: string; parametros: string[]; texto: string };

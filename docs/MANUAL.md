@@ -151,6 +151,12 @@ Los usuarios se crean en Supabase → **Authentication → Users → Add user**.
 - Para encontrar un chat más viejo, usá el **buscador** (nombre, teléfono o Nro. de reclamo) o los filtros: la búsqueda se hace en toda la base, no solo en los 100 que se ven.
 - Filtros: Todas, No leídas, **Sin contestar** (el último mensaje es del vecino), Respondió NO, Respondió SÍ, Otra respuesta, Esperando.
 - También podés abrir cualquier chat desde Monitoreo → ficha del reclamo → **Abrir conversación**.
+
+**Marcar como contestado**
+
+Si el vecino mandó algo que no necesita respuesta (un "gracias", un emoji, una reacción), tocá **Marcar como contestado** arriba a la derecha del chat. El botón aparece solo cuando lo último del chat es del vecino.
+- **No se le manda nada al vecino.** En el chat queda una línea "Marcado como contestado por … · fecha".
+- El chat sale de **Sin contestar**. Si el vecino vuelve a mandar algo, aparece de nuevo.
 - En el chat:
   - 🤖 **Bot** (verde claro): mensajes automáticos.
   - 👤 **Operador** (verde oscuro): mensajes escritos desde el panel, con el email de quien los mandó.
