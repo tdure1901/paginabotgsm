@@ -29,21 +29,51 @@ export const PLANTILLAS: Plantilla[] = [
       { label: "Nro. de reclamo", valor: (r) => r.numero_reclamo },
     ],
     texto: ([nombre, nro]) =>
-      `Hola ${nombre}, te escribimos desde el Área de Espacio Público de la Municipalidad de General San Martín por tu reclamo N° ${nro}. Queremos seguir en contacto con vos: respondé este mensaje para continuar la conversación.`,
+      `Hola ${nombre} buenos días, por su reclamo de numero: ${nro} le escribimos desde el Área de Espacio Público de la Municipalidad de General San Martín.`,
   },
   {
     nombre: "aviso_reclamo",
     idioma: "es_AR",
     titulo: "Reenviar aviso del reclamo (¿se resolvió?)",
+    // Mismos parámetros, en el mismo orden, que manda el workflow Bot Reclamos de n8n
     parametros: [
-      { label: "Solicitante", valor: (r) => r.solicitante ?? "" },
+      { label: "Nombre", valor: (r) => r.solicitante ?? "" },
       { label: "Nro. de reclamo", valor: (r) => r.numero_reclamo },
       { label: "Motivo", valor: (r) => r.motivo || "Sin especificar" },
-      { label: "Dirección", valor: direccion },
+      { label: "Ubicación", valor: direccion },
     ],
-    texto: ([sol, nro, motivo, dir]) => `[Plantilla aviso_reclamo] ${sol} · Reclamo N° ${nro} · ${motivo} · ${dir}`,
+    texto: ([nombre, nro, motivo, ubicacion]) => textoAvisoReclamo(nombre, nro, motivo, ubicacion),
+  },
+  {
+    nombre: "otro_respuesta",
+    idioma: "es_AR",
+    titulo: "Solo para este reclamo (derivar al CAV)",
+    parametros: [],
+    texto: () => TEXTO_OTRA_RESPUESTA,
   },
 ];
+
+/** Texto exacto de la plantilla aviso_reclamo (el encabezado es fijo; el cuerpo lleva 4 variables) */
+export function textoAvisoReclamo(nombre: string, nro: string, motivo: string, ubicacion: string) {
+  return `Espacio Público – Municipalidad de General San Martín
+Hola ${nombre}, ¿cómo estás?
+Nos comunicamos desde el equipo de Espacio Público, para informarte que hemos finalizado el abordaje de tu reclamo.
+
+📋 Datos del reclamo
+• N.º de reclamo: ${nro}
+• Motivo: ${motivo}
+• Ubicación: ${ubicacion}
+
+Nos interesa conocer si la intervención realizada solucionó satisfactoriamente el problema informado.
+¿Tu reclamo fue solucionado?
+Tu respuesta nos ayuda a realizar el seguimiento de los reclamos y mejorar la atención a los vecinos.`;
+}
+
+/** Texto de la plantilla otro_respuesta (sin variables). Tiene que ser IGUAL al aprobado en Meta. */
+export const TEXTO_OTRA_RESPUESTA = `Este es un canal dedicado únicamente a hacer el seguimiento del reclamo indicado en el primer mensaje.
+Si tenés dudas sobre otro reclamo o querés hacer un reclamo nuevo, te pedimos que te acerques al Centro de Atención Vecinal (CAV) más cercano a tu domicilio.
+Más información en el siguiente link:
+https://www.sanmartin.gob.ar/red-de-centros-de-atencion-vecinal`;
 
 /** Ventana de atención de WhatsApp: 24 hs desde el último mensaje del vecino */
 export const VENTANA_MS = 24 * 60 * 60 * 1000;

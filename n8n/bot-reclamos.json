@@ -236,7 +236,7 @@
             },
             {
               "fieldId": "contenido",
-              "fieldValue": "={{ 'Hola ' + $('Consigue_fila').item.json.solicitante + ', te escribimos por tu reclamo N° ' + $('Consigue_fila').item.json.numero_reclamo + ' (' + ($('Consigue_fila').item.json.motivo || 'Sin especificar') + ') en ' + ((($('Consigue_fila').item.json.calle || '') + ' ' + ($('Consigue_fila').item.json.numero_domicilio || '')).trim() || 'Sin especificar') + '. ¿Se resolvió el problema?' }}"
+              "fieldValue": "={{ 'Espacio Público – Municipalidad de General San Martín\\nHola ' + $('Consigue_fila').item.json.solicitante + ', ¿cómo estás?\\nNos comunicamos desde el equipo de Espacio Público, para informarte que hemos finalizado el abordaje de tu reclamo.\\n\\n📋 Datos del reclamo\\n• N.º de reclamo: ' + $('Consigue_fila').item.json.numero_reclamo + '\\n• Motivo: ' + ($('Consigue_fila').item.json.motivo || 'Sin especificar') + '\\n• Ubicación: ' + ((($('Consigue_fila').item.json.calle || '') + ' ' + ($('Consigue_fila').item.json.numero_domicilio || '')).trim() || 'Sin especificar') + '\\n\\nNos interesa conocer si la intervención realizada solucionó satisfactoriamente el problema informado.\\n¿Tu reclamo fue solucionado?\\nTu respuesta nos ayuda a realizar el seguimiento de los reclamos y mejorar la atención a los vecinos.' }}"
             }
           ]
         }
@@ -255,7 +255,7 @@
           "name": "Supabase account"
         }
       },
-      "notes": "NUEVO. Ajustar 'contenido' para que sea el texto exacto de la plantilla aviso_reclamo",
+      "notes": "Guarda en el chat el texto exacto de la plantilla aviso_reclamo (igual que src/lib/plantillas.ts)",
       "notesInFlow": true
     },
     {
