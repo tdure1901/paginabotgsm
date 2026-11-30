@@ -15,6 +15,7 @@ Este manual explica **cómo usarlo**, **cómo agregar motivos y plantillas** y q
    - [Conversaciones](#24-conversaciones)
    - [Teléfonos](#25-teléfonos)
    - [Base de datos](#26-base-de-datos)
+   - [Relevamiento de no resueltos](#27-relevamiento-de-no-resueltos)
 3. [Reglas de elegibilidad](#3-reglas-de-elegibilidad)
 4. [Cómo agregar o quitar un motivo](#4-cómo-agregar-o-quitar-un-motivo)
 5. [Cómo agregar una plantilla de WhatsApp](#5-cómo-agregar-una-plantilla-de-whatsapp)
@@ -232,6 +233,41 @@ Se muestran 50 por página. El buscador encuentra por Nro. de reclamo, solicitan
   > ⚠️ No se puede deshacer. Si el reclamo vuelve a venir en un archivo, se carga de nuevo como nuevo (y el bot lo vuelve a avisar).
 
 > 💡 Si un reclamo está mal pero no querés que se le avise, en lugar de borrarlo podés agregar su teléfono a la lista de no elegibles (Teléfonos → No elegibles).
+
+---
+
+### 2.7 Relevamiento de no resueltos
+
+**Menú: Relevamiento**
+
+Lista los reclamos en los que el vecino respondió **NO** (el problema no se solucionó), para exportarlos y hacer el seguimiento.
+
+**1. Elegir el detalle en el chat**
+
+En el chat de un reclamo que respondió NO, pasá el mouse sobre un mensaje del vecino y tocá 📌 **"Usar como detalle"**. Ese mensaje (y no todo el chat) es el que sale en la exportación.
+- El mensaje elegido queda remarcado en amarillo con la etiqueta "Detalle del relevamiento".
+- Para cambiarlo, tocá 📌 en otro mensaje. Para quitarlo, tocá la ✕ al lado del elegido.
+- En la columna derecha del chat, el recuadro **Relevamiento** muestra el detalle elegido y si ya se exportó.
+
+**2. Corregir la respuesta SÍ / NO**
+
+Si el vecino tocó SÍ o NO por error, en el chat tocá **Cambiar respuesta**. Un cartel muestra el cambio (por ejemplo NO → SÍ) y hay que confirmarlo.
+- Cambia el resultado en Monitoreo, en Conversaciones y en el Relevamiento.
+- Al vecino no se le envía nada.
+- En el chat queda una línea "Respuesta cambiada de NO a SÍ por … · fecha".
+
+**3. Exportar**
+
+En la página Relevamiento:
+- **Nunca exportados / Todos:** por defecto se ven solo los que nunca se exportaron, para no repetirlos.
+- **Fechas:** filtran por la fecha en que el vecino respondió NO.
+- **Solo con detalle elegido:** deja afuera los que todavía no tienen detalle.
+- **Exportar XLSX** o **CSV** exporta **lo que se ve en la lista**. Antes de descargar, un cartel indica cuántos se exportan, cuántos no tienen detalle y cuántos ya se habían exportado.
+- Con la opción **"Marcarlos como exportados"** (activada por defecto), cada reclamo queda con la fecha de exportación y deja de aparecer en "Nunca exportados".
+
+Columnas del archivo: Nombre, Nro. de reclamo, Teléfono, Contacto (el "Contacto de Verificación" del sistema), Detalle, Motivo, Submotivo, Dirección, Localidad, Fecha de respuesta y Exportado antes.
+
+> 💡 El CSV se abre bien en Excel con doble clic (usa punto y coma). Si necesitás volver a exportar algo, elegí **Todos** y destildá "Marcarlos como exportados".
 
 ---
 
@@ -527,6 +563,7 @@ Si algún día se usa otro hosting: `npm run build` genera la carpeta `dist/`. H
 | El vecino respondió pero no aparece | El workflow **Respuestas-bot** está apagado, o la notificación no tiene `telefono_destino` | Revisar **Executions** en n8n. |
 | Mensajes que no aparecen en el chat pero sí llegaron | La credencial de Supabase en n8n no es la service_role | Cambiarla. |
 | n8n: "Could not find the 'x' column of '…' in the schema cache" | Falta esa columna, o Supabase no refrescó las columnas | Volver a ejecutar el `.sql` correspondiente (se puede correr varias veces). Termina con `notify pgrst, 'reload schema';`, que refresca las columnas. |
+| Relevamiento dice "Falta preparar la base", o al elegir detalle / cambiar respuesta: "La base no lo permitió" | No se ejecutó el SQL | Ejecutar `supabase/relevamiento.sql`. |
 | Base de datos dice "Falta crear la vista" | No se ejecutó el SQL | Ejecutar `supabase/admin.sql`. |
 | Al editar o borrar: "la base no permitió…" | Faltan permisos en Supabase | Ejecutar `supabase/admin.sql`. |
 | Conversaciones dice "Falta crear la vista de conversaciones" | No se ejecutó el SQL | Ejecutar `supabase/conversaciones.sql`. |
@@ -549,6 +586,8 @@ Para cualquier error de n8n: **Executions** → abrir la ejecución en rojo → 
 | `src/lib/api.ts` | Conexión con Supabase y n8n. |
 | `src/pages/` | Una pantalla por sección. |
 | `supabase/chat.sql` | Tabla `whatsapp_mensajes` y vista `ultima_notificacion_por_telefono`. |
+| `supabase/relevamiento.sql` | Columnas del relevamiento en `reclamos` (detalle y exportación), vista `relevamiento` y permisos para cambiar la respuesta SÍ/NO. |
+| `src/lib/relevamiento.ts` | Carga y exportación (XLSX / CSV) del relevamiento. |
 | `supabase/admin.sql` | Vista `reclamos_admin` (estado de envío de cada reclamo) y permisos de edición y borrado para la página Base de datos. |
 | `src/lib/admin.ts` | Lógica de la página Base de datos: filtros, motivos de no envío, traducción de errores de Meta, edición, borrado y reintentos. |
 | `supabase/conversaciones.sql` | Vista `conversaciones` (un chat por fila, para la lista de los 100 más recientes) e índices. |

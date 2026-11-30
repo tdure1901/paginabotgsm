@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from "react-router-dom";
-import { BarChart3, MessagesSquare, UploadCloud, Bot, FlaskConical, LogOut, AlertTriangle, Phone, Database } from "lucide-react";
+import { BarChart3, MessagesSquare, UploadCloud, Bot, FlaskConical, LogOut, AlertTriangle, Phone, Database, ClipboardList } from "lucide-react";
 import { MODO_DEMO, salir } from "../lib/api";
 import { useDatos } from "../lib/useDatos";
 
@@ -7,6 +7,7 @@ const NAV = [
   { to: "/carga", label: "Carga de datos", icon: UploadCloud },
   { to: "/monitoreo", label: "Monitoreo", icon: BarChart3 },
   { to: "/conversaciones", label: "Conversaciones", icon: MessagesSquare },
+  { to: "/relevamiento", label: "Relevamiento", icon: ClipboardList },
   { to: "/telefonos", label: "Teléfonos", icon: Phone },
   { to: "/base", label: "Base de datos", icon: Database },
 ];

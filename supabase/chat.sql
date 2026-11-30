@@ -25,7 +25,7 @@ create policy "usuarios autenticados leen" on public.whatsapp_mensajes for selec
 -- El panel solo puede guardar la marca "Marcado como contestado" (no se envía por WhatsApp).
 drop policy if exists "panel marca contestado" on public.whatsapp_mensajes;
 create policy "panel marca contestado" on public.whatsapp_mensajes for insert to authenticated
-  with check (tipo = 'cierre' and direccion = 'saliente' and origen = 'operador');
+  with check (tipo in ('cierre', 'nota') and direccion = 'saliente' and origen = 'operador');
 
 -- Para el workflow de respuestas: la ÚLTIMA notificación enviada a cada teléfono.
 -- (El nodo "Buscar notificación" actual no garantiza traer la más reciente.)
