@@ -84,9 +84,9 @@ export default function ConversacionesPage() {
   const hilo = ficha.hilo;
   const estActivo: EstadoVisible | null = activo ? estadoReclamo(activo, ficha.ultimaNotif) : null;
 
-  // Sigue finalizado mientras el vecino no haya escrito algo (que no sea una reacción) después
+  // Sigue finalizado mientras el vecino no haya mandado nada después
   const fin = ficha.finalizado;
-  const finalizado = !!fin && !hilo.some((m) => m.direccion === "entrante" && m.tipoMeta !== "reaction" && m.fecha > fin.finalizado_at);
+  const finalizado = !!fin && !hilo.some((m) => m.direccion === "entrante" && m.fecha > fin.finalizado_at);
 
   async function cambiarFinalizado() {
     if (!reclamoId) return;
@@ -215,7 +215,7 @@ export default function ConversacionesPage() {
               className={`btn py-1.5 text-xs ${finalizado ? "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50" : "bg-emerald-600 text-white hover:bg-emerald-700"}`}
               disabled={cambiandoFin}
               onClick={cambiarFinalizado}
-              title={finalizado ? "Volver a ponerlo como pendiente" : "No aparece más en Sin contestar hasta que el vecino vuelva a escribir"}
+              title={finalizado ? "Volver a ponerlo como pendiente" : "Lo saca de Sin contestar hasta que el vecino vuelva a mandar algo"}
             >
               {cambiandoFin ? <Loader2 size={14} className="animate-spin" /> : finalizado ? <RotateCcw size={14} /> : <CheckCircle2 size={14} />}
               {finalizado ? "Reabrir" : "Finalizar chat"}
@@ -253,7 +253,7 @@ export default function ConversacionesPage() {
                           )}
                         </div>
                       )}
-                      <div className="whitespace-pre-wrap">{m.tipoMeta === "reaction" ? <span title="Reacción a un mensaje">{m.contenido === "[reaction]" ? "Reaccionó a un mensaje" : m.contenido}</span> : m.contenido}</div>
+                      <div className="whitespace-pre-wrap">{m.contenido}</div>
                       <div className={`mt-0.5 text-right text-[10px] not-italic ${op ? "text-brand-100" : "text-slate-400"}`}>{hora(m.fecha)}</div>
                     </div>
                   </div>

@@ -139,29 +139,5 @@ export function generarDemo(): { reclamos: Reclamo[]; notificaciones: Notificaci
       }
     });
 
-  // Un vecino que, después de la respuesta del bot, solo reaccionó con un emoji
-  const conChat = reclamos.find((r) => mensajes.some((m) => m.reclamo_id === r.id && m.direccion === "entrante"));
-  if (conChat) {
-    mensajes.push({
-      id: crypto.randomUUID(),
-      created_at: new Date(now - 2 * 36e5).toISOString(),
-      reclamo_id: conChat.id,
-      direccion: "saliente",
-      origen: "operador",
-      contenido: "Gracias por avisar, ya pasamos el caso a la cuadrilla.",
-      tipo: "texto",
-      enviado_por: "demo",
-    });
-    mensajes.push({
-      id: crypto.randomUUID(),
-      created_at: new Date(now - 1 * 36e5).toISOString(),
-      reclamo_id: conChat.id,
-      direccion: "entrante",
-      origen: "vecino",
-      contenido: "↩️ 👍",
-      tipo: "reaction",
-    });
-  }
-
   return { reclamos, notificaciones, mensajes, exclusiones, finalizados: [] };
 }

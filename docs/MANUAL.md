@@ -150,14 +150,13 @@ Los usuarios se crean en Supabase → **Authentication → Users → Add user**.
 - A la izquierda están los **100 chats más recientes**, del más nuevo al más viejo. El punto verde indica mensajes **no leídos**.
 - Para encontrar un chat más viejo, usá el **buscador** (nombre, teléfono o Nro. de reclamo) o los filtros: la búsqueda se hace en toda la base, no solo en los 100 que se ven.
 - Filtros: Todas, No leídas, **Sin contestar** (el último mensaje es del vecino), **Finalizados**, Respondió NO, Respondió SÍ, Otra respuesta, Esperando.
-- Las **reacciones** del vecino (👍, ❤️ sobre un mensaje) no cuentan como mensaje nuevo: si lo último que pasó es que el vecino reaccionó a tu respuesta, el chat no aparece en "Sin contestar".
 
 **Finalizar un chat**
 
-Cuando una conversación ya está resuelta pero el vecino mandó algo que no requiere respuesta (un "gracias", un emoji), tocá **Finalizar chat** arriba a la derecha:
+Cuando una conversación ya está resuelta pero el vecino mandó algo que no requiere respuesta (un "gracias", un emoji, una reacción), tocá **Finalizar chat** arriba a la derecha:
 - Deja de aparecer en **Sin contestar** para todos los operadores y queda en el filtro **Finalizados** (con un ✔ en la lista).
 - En el chat queda una línea "Chat finalizado por … · fecha".
-- **Si el vecino vuelve a escribir** (un mensaje, no una reacción), el chat se reabre solo y vuelve a "Sin contestar".
+- **Si el vecino vuelve a mandar algo** (un mensaje o una reacción), el chat vuelve solo a "Sin contestar".
 - Con **Reabrir** lo volvés a poner como pendiente a mano.
 - Finalizar no le manda nada al vecino.
 - También podés abrir cualquier chat desde Monitoreo → ficha del reclamo → **Abrir conversación**.

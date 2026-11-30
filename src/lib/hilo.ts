@@ -9,8 +9,6 @@ export interface EventoChat {
   contenido: string;
   tipo: "notificacion" | "respuesta" | "mensaje" | "plantilla";
   enviadoPor?: string;
-  /** Tipo de mensaje de WhatsApp ("text", "reaction", "image"…), si se conoce */
-  tipoMeta?: string;
 }
 
 /** Margen para considerar que un mensaje real y una notificación son el mismo evento */
@@ -29,7 +27,6 @@ export function armarHilo(mensajes: MensajeChat[], notificaciones: Notificacion[
     contenido: x.contenido,
     tipo: x.tipo === "plantilla" ? "plantilla" : "mensaje",
     enviadoPor: x.enviado_por ?? undefined,
-    tipoMeta: x.tipo ?? undefined,
   }));
   const hayCerca = (fecha: string, pred: (x: MensajeChat) => boolean) =>
     mensajes.some((x) => pred(x) && Math.abs(new Date(x.created_at).getTime() - new Date(fecha).getTime()) < VENTANA_DEDUP);

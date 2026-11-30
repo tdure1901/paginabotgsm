@@ -168,14 +168,7 @@ function conversacionesDemo(): Conversacion[] {
   const d = leerDemo();
   const porId = new Map(d.reclamos.map((r) => [r.id, r]));
   const out = new Map<string, Conversacion>();
-  const ultimaReal = new Map<string, { fecha: string; direccion: string }>();
-  const entradaReal = new Map<string, string>();
-  const ev = (id: string, fecha: string, contenido: string, direccion: "saliente" | "entrante", origen: Conversacion["ultimo_origen"], tipo?: string | null) => {
-    if (tipo !== "reaction") {
-      const ur = ultimaReal.get(id);
-      if (!ur || fecha > ur.fecha || (fecha === ur.fecha && direccion === "entrante")) ultimaReal.set(id, { fecha, direccion });
-      if (direccion === "entrante" && fecha > (entradaReal.get(id) ?? "")) entradaReal.set(id, fecha);
-    }
+  const ev = (id: string, fecha: string, contenido: string, direccion: "saliente" | "entrante", origen: Conversacion["ultimo_origen"]) => {
     const r = porId.get(id);
     if (!r) return;
     const c =
@@ -200,7 +193,7 @@ function conversacionesDemo(): Conversacion[] {
     if (direccion === "entrante" && (!c.ultima_entrada || fecha > c.ultima_entrada)) c.ultima_entrada = fecha;
     out.set(id, c);
   };
-  for (const m of d.mensajes) ev(m.reclamo_id, m.created_at, m.contenido, m.direccion, m.origen, m.tipo);
+  for (const m of d.mensajes) ev(m.reclamo_id, m.created_at, m.contenido, m.direccion, m.origen);
   const ultimaN = new Map<string, Notificacion>();
   for (const n of d.notificaciones) {
     ev(n.reclamo_id, n.notificado_at ?? n.created_at, "Notificación de WhatsApp enviada.", "saliente", "bot");
@@ -213,13 +206,12 @@ function conversacionesDemo(): Conversacion[] {
     const n = ultimaN.get(c.reclamo_id);
     if (n) Object.assign(c, { notif_estado: n.estado, notif_respuesta: n.respuesta_usuario, categoria: categoria(n) });
     const f = fin.get(c.reclamo_id);
-    const real = entradaReal.get(c.reclamo_id);
-    const finalizado = !!f && (!real || real <= f.finalizado_at);
+    const finalizado = !!f && (!c.ultima_entrada || c.ultima_entrada <= f.finalizado_at);
     Object.assign(c, {
       finalizado_at: f?.finalizado_at ?? null,
       finalizado_por: f?.finalizado_por ?? null,
       finalizado,
-      sin_contestar: ultimaReal.get(c.reclamo_id)?.direccion === "entrante" && !finalizado,
+      sin_contestar: c.ultima_direccion === "entrante" && !finalizado,
     });
   }
   return [...out.values()].sort((a, b) => b.ultima_fecha.localeCompare(a.ultima_fecha));

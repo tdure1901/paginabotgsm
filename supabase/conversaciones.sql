@@ -4,7 +4,7 @@
 -- Requiere chat.sql. Ejecutar en Supabase > SQL Editor. Se puede correr más de una vez.
 
 -- Chats marcados como finalizados desde el panel (dejan de aparecer en "Sin contestar").
--- Si después el vecino escribe un mensaje (no una reacción), el chat se reabre solo.
+-- Si después el vecino manda cualquier cosa (mensaje o reacción), el chat vuelve a "Sin contestar".
 create table if not exists public.whatsapp_chats_finalizados (
   reclamo_id uuid primary key references public.reclamos(id) on delete cascade,
   finalizado_at timestamptz not null default now(),
@@ -22,15 +22,15 @@ with (security_invoker = true)  -- respeta los permisos (RLS) de quien consulta
 as
 with eventos as (
   -- Mensajes guardados por n8n
-  select reclamo_id, created_at as fecha, contenido, direccion, origen, tipo
+  select reclamo_id, created_at as fecha, contenido, direccion, origen
   from public.whatsapp_mensajes
   union all
   -- Avisos anteriores a whatsapp_mensajes
-  select reclamo_id, coalesce(notificado_at, created_at), 'Notificación de WhatsApp enviada.', 'saliente', 'bot', null
+  select reclamo_id, coalesce(notificado_at, created_at), 'Notificación de WhatsApp enviada.', 'saliente', 'bot'
   from public.whatsapp_notificaciones
   union all
   -- Respuestas anteriores a whatsapp_mensajes
-  select reclamo_id, coalesce(respondido_at, updated_at, created_at), respuesta_usuario, 'entrante', 'vecino', null
+  select reclamo_id, coalesce(respondido_at, updated_at, created_at), respuesta_usuario, 'entrante', 'vecino'
   from public.whatsapp_notificaciones
   where respuesta_usuario is not null and trim(respuesta_usuario) <> ''
 ),
@@ -39,19 +39,8 @@ ultimo as (
   from eventos
   order by reclamo_id, fecha desc, (direccion = 'entrante') desc
 ),
-ultimo_real as (
-  -- Último mensaje sin contar reacciones: define si el chat espera respuesta
-  select distinct on (reclamo_id) reclamo_id, direccion
-  from eventos
-  where coalesce(tipo, '') <> 'reaction'
-  order by reclamo_id, fecha desc, (direccion = 'entrante') desc
-),
 entrada as (
-  select
-    reclamo_id,
-    max(fecha) as ultima_entrada,
-    -- Las reacciones (👍, ❤️…) no cuentan para reabrir un chat finalizado
-    max(fecha) filter (where coalesce(tipo, '') <> 'reaction') as ultima_entrada_real
+  select reclamo_id, max(fecha) as ultima_entrada
   from eventos where direccion = 'entrante'
   group by reclamo_id
 )
@@ -85,14 +74,13 @@ select
   -- Finalizado desde el panel (se agrega al final para no cambiar el orden de las columnas anteriores)
   fz.finalizado_at,
   fz.finalizado_por,
-  (fz.finalizado_at is not null and (e.ultima_entrada_real is null or e.ultima_entrada_real <= fz.finalizado_at)) as finalizado,
-  -- "Sin contestar": el último mensaje real es del vecino y el chat no está finalizado
-  (ur.direccion = 'entrante'
-   and not (fz.finalizado_at is not null and (e.ultima_entrada_real is null or e.ultima_entrada_real <= fz.finalizado_at))) as sin_contestar
+  (fz.finalizado_at is not null and (e.ultima_entrada is null or e.ultima_entrada <= fz.finalizado_at)) as finalizado,
+  -- "Sin contestar": lo último es del vecino y el chat no está finalizado (o el vecino escribió después de finalizarlo)
+  (u.direccion = 'entrante'
+   and not (fz.finalizado_at is not null and (e.ultima_entrada is null or e.ultima_entrada <= fz.finalizado_at))) as sin_contestar
 from ultimo u
 join public.reclamos r on r.id = u.reclamo_id
 left join entrada e on e.reclamo_id = u.reclamo_id
-left join ultimo_real ur on ur.reclamo_id = u.reclamo_id
 left join lateral (
   select wn.reclamo_id, wn.estado, wn.respuesta_usuario
   from public.whatsapp_notificaciones wn

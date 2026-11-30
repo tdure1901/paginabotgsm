@@ -41,7 +41,7 @@ export async function salir() {
 
 /* ---------------- Modo demo (localStorage) ---------------- */
 
-const LS_KEY = "reclamos-bot-demo-v7";
+const LS_KEY = "reclamos-bot-demo-v8";
 export function leerDemo(): Demo {
   try {
     const raw = localStorage.getItem(LS_KEY);
