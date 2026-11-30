@@ -1,6 +1,6 @@
 import { createClient, type Session, type SupabaseClient } from "@supabase/supabase-js";
 import { generarDemo } from "./demo";
-import type { Exclusion, MensajeChat, Notificacion, Reclamo, ReclamoImport } from "./types";
+import type { ChatFinalizado, Exclusion, MensajeChat, Notificacion, Reclamo, ReclamoImport } from "./types";
 import { esElegible, normalizarTelefono } from "./importacion";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
@@ -17,6 +17,7 @@ export interface Demo {
   notificaciones: Notificacion[];
   mensajes: MensajeChat[];
   exclusiones: Exclusion[];
+  finalizados: ChatFinalizado[];
 }
 
 /* ---------------- Sesión ---------------- */
@@ -40,11 +41,11 @@ export async function salir() {
 
 /* ---------------- Modo demo (localStorage) ---------------- */
 
-const LS_KEY = "reclamos-bot-demo-v6";
+const LS_KEY = "reclamos-bot-demo-v7";
 export function leerDemo(): Demo {
   try {
     const raw = localStorage.getItem(LS_KEY);
-    if (raw) return { exclusiones: [], ...JSON.parse(raw) } as Demo;
+    if (raw) return { exclusiones: [], finalizados: [], ...JSON.parse(raw) } as Demo;
   } catch {
     /* ignorar */
   }
@@ -165,6 +166,35 @@ export async function actualizarTelefono(r: Reclamo, nuevo: string, exclusiones:
   const { error } = await supabase.from("reclamos").update(cambios).eq("id", r.id);
   if (error) throw error;
   return t.valido;
+}
+
+/* ---------------- Finalizar / reabrir chats ---------------- */
+
+/** Marca el chat como finalizado: deja de aparecer en "Sin contestar" hasta que el vecino vuelva a escribir */
+export async function finalizarChat(reclamoId: string) {
+  const fila: ChatFinalizado = { reclamo_id: reclamoId, finalizado_at: new Date().toISOString(), finalizado_por: await emailActual() };
+  if (!supabase) {
+    const d = leerDemo();
+    d.finalizados = [fila, ...d.finalizados.filter((f) => f.reclamo_id !== reclamoId)];
+    guardarDemo(d);
+    return;
+  }
+  const { error } = await supabase.from("whatsapp_chats_finalizados").upsert(fila);
+  if (error) {
+    if (/whatsapp_chats_finalizados/.test(error.message)) throw new Error("Falta crear la tabla: ejecutá supabase/conversaciones.sql en Supabase.");
+    throw error;
+  }
+}
+
+export async function reabrirChat(reclamoId: string) {
+  if (!supabase) {
+    const d = leerDemo();
+    d.finalizados = d.finalizados.filter((f) => f.reclamo_id !== reclamoId);
+    guardarDemo(d);
+    return;
+  }
+  const { error } = await supabase.from("whatsapp_chats_finalizados").delete().eq("reclamo_id", reclamoId);
+  if (error) throw error;
 }
 
 /* ---------------- Chat ---------------- */

@@ -171,7 +171,7 @@
             {
               "id": "c01ba01a-64d0-494a-b398-fc4a3e91aa3e",
               "name": "texto_mostrar",
-              "value": "={{ $json.body.entry[0].changes[0].value.messages[0].text?.body || $json.body.entry[0].changes[0].value.messages[0].button?.text || $json.body.entry[0].changes[0].value.messages[0].interactive?.button_reply?.title || ('[' + $json.body.entry[0].changes[0].value.messages[0].type + ']') }}",
+              "value": "={{ $json.body.entry[0].changes[0].value.messages[0].text?.body || $json.body.entry[0].changes[0].value.messages[0].button?.text || $json.body.entry[0].changes[0].value.messages[0].interactive?.button_reply?.title || ($json.body.entry[0].changes[0].value.messages[0].reaction ? '↩️ ' + ($json.body.entry[0].changes[0].value.messages[0].reaction.emoji || 'quitó la reacción') : ('[' + $json.body.entry[0].changes[0].value.messages[0].type + ']')) }}",
               "type": "string"
             }
           ]
@@ -186,7 +186,7 @@
       ],
       "id": "20f291dd-3ce5-4237-9ac5-a8d514204a30",
       "name": "Normalizar mensaje",
-      "notes": "Se agregó texto_mostrar (lo que se guarda en el chat)",
+      "notes": "texto_mostrar: lo que se guarda en el chat (las reacciones se guardan como \"↩️ 👍\")",
       "notesInFlow": true
     },
     {
@@ -289,6 +289,15 @@
                 "type": "string",
                 "operation": "equals"
               }
+            },
+            {
+              "id": "b3f1c0de-0000-4000-8000-reaccion00001",
+              "leftValue": "={{ $('Normalizar mensaje').item.json.tipo }}",
+              "rightValue": "reaction",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
             }
           ],
           "combinator": "and"
@@ -302,7 +311,9 @@
         576
       ],
       "id": "ee659b3f-cde9-4e77-90f2-77cd149a22da",
-      "name": "¿Esperando respuesta?"
+      "name": "¿Esperando respuesta?",
+      "notes": "Solo clasifica Sí/No si se está esperando respuesta y el mensaje no es una reacción",
+      "notesInFlow": true
     },
     {
       "parameters": {

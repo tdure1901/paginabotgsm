@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { cargarHilo, obtenerReclamo } from "./consultas";
 import { armarHilo, ultimaEntrada, type EventoChat } from "./hilo";
 import { useDatos } from "./useDatos";
-import type { Notificacion, Reclamo } from "./types";
+import type { ChatFinalizado, Notificacion, Reclamo } from "./types";
 
 /** Reclamo completo + su chat, cargados solo cuando se abren (y refrescados cuando llega un mensaje) */
 export function useFicha(reclamoId: string | null | undefined) {
@@ -10,6 +10,7 @@ export function useFicha(reclamoId: string | null | undefined) {
   const [reclamo, setReclamo] = useState<Reclamo | null>(null);
   const [hilo, setHilo] = useState<EventoChat[]>([]);
   const [ultimaNotif, setUltimaNotif] = useState<Notificacion | undefined>();
+  const [finalizado, setFinalizado] = useState<ChatFinalizado | null>(null);
   const [chatDisponible, setChatDisponible] = useState(true);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -20,6 +21,7 @@ export function useFicha(reclamoId: string | null | undefined) {
     setReclamo(null);
     setHilo([]);
     setUltimaNotif(undefined);
+    setFinalizado(null);
   }, [reclamoId]);
 
   useEffect(() => {
@@ -32,6 +34,7 @@ export function useFicha(reclamoId: string | null | undefined) {
         setReclamo(r);
         setHilo(armarHilo(h.mensajes, h.notificaciones));
         setUltimaNotif(h.notificaciones[h.notificaciones.length - 1]);
+        setFinalizado(h.finalizado);
         setChatDisponible(h.chatDisponible);
         setError(null);
       })
@@ -42,5 +45,5 @@ export function useFicha(reclamoId: string | null | undefined) {
     };
   }, [reclamoId, versionChat, version]);
 
-  return { reclamo, hilo, ultimaNotif, ultimaEntrada: ultimaEntrada(hilo), chatDisponible, cargando, error, refrescar: () => setVersion((v) => v + 1) };
+  return { reclamo, hilo, ultimaNotif, finalizado, ultimaEntrada: ultimaEntrada(hilo), chatDisponible, cargando, error, refrescar: () => setVersion((v) => v + 1) };
 }
