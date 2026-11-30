@@ -45,7 +45,7 @@ export const PLANTILLAS: Plantilla[] = [
     texto: ([nombre, nro, motivo, ubicacion]) => textoAvisoReclamo(nombre, nro, motivo, ubicacion),
   },
   {
-    nombre: "otra_respuesta",
+    nombre: "otro_respuesta",
     idioma: "es_AR",
     titulo: "Solo para este reclamo (derivar al CAV)",
     parametros: [],
@@ -69,7 +69,7 @@ Nos interesa conocer si la intervención realizada solucionó satisfactoriamente
 Tu respuesta nos ayuda a realizar el seguimiento de los reclamos y mejorar la atención a los vecinos.`;
 }
 
-/** Texto de la plantilla otra_respuesta (sin variables). Tiene que ser IGUAL al que se apruebe en Meta. */
+/** Texto de la plantilla otro_respuesta (sin variables). Tiene que ser IGUAL al aprobado en Meta. */
 export const TEXTO_OTRA_RESPUESTA = `Este es un canal dedicado únicamente a hacer el seguimiento del reclamo indicado en el primer mensaje.
 Si tenés dudas sobre otro reclamo o querés hacer un reclamo nuevo, te pedimos que te acerques al Centro de Atención Vecinal (CAV) más cercano a tu domicilio.
 Más información en el siguiente link:
