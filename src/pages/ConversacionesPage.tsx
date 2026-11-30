@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { AlertTriangle, ArrowLeft, Bot, CheckCircle2, FileText, Loader2, MapPin, Phone, RotateCcw, Search, SendHorizontal, UserRound } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Bot, CheckCircle2, FileText, Loader2, MapPin, Phone, Search, SendHorizontal, UserRound } from "lucide-react";
 import { Avatar, EstadoBadge, Vacio } from "../components/ui";
 import Composer from "../components/Composer";
 import { useDatos } from "../lib/useDatos";
 import { useFicha } from "../lib/useFicha";
 import { ESTADOS, estadoReclamo, fechaHora, hora, nombreLindo, telefonoLindo, v, type EstadoVisible } from "../lib/format";
-import { CHAT_MANUAL_HABILITADO, finalizarChat, reabrirChat } from "../lib/api";
+import { CHAT_MANUAL_HABILITADO, marcarContestado } from "../lib/api";
 import { cargarConversaciones, LIMITE_CONVERSACIONES, type FiltroConv } from "../lib/consultas";
 import type { Conversacion } from "../lib/types";
 
@@ -15,7 +15,6 @@ const FILTROS: { k: Filtro; label: string }[] = [
   { k: "todas", label: "Todas" },
   { k: "no_leidas", label: "No leídas" },
   { k: "sin_contestar", label: "Sin contestar" },
-  { k: "finalizados", label: "Finalizados" },
   { k: "no", label: "Respondió NO" },
   { k: "si", label: "Respondió SÍ" },
   { k: "respondido_otro", label: "Otra respuesta" },
@@ -31,6 +30,7 @@ function diaSeparador(iso: string) {
 
 /** Texto corto del último mensaje para la lista */
 function vistaPrevia(c: Conversacion) {
+  if (c.ultima_direccion === "saliente" && c.ultimo_contenido === "Marcado como contestado") return "✔ Marcado como contestado";
   const pre = c.ultima_direccion === "saliente" ? (c.ultimo_origen === "bot" ? "🤖 " : "Vos: ") : "";
   return pre + (c.ultimo_contenido ?? "");
 }
@@ -46,9 +46,8 @@ export default function ConversacionesPage() {
   const [buscando, setBuscando] = useState(false);
   const [errorLista, setErrorLista] = useState("");
   const finRef = useRef<HTMLDivElement>(null);
-  const [vistaVieja, setVistaVieja] = useState(false);
-  const [cambiandoFin, setCambiandoFin] = useState(false);
-  const [errorFin, setErrorFin] = useState("");
+  const [marcando, setMarcando] = useState(false);
+  const [errorMarca, setErrorMarca] = useState("");
 
   // Espera a que se termine de escribir antes de buscar en la base
   useEffect(() => {
@@ -66,7 +65,7 @@ export default function ConversacionesPage() {
     let vigente = true;
     setBuscando(true);
     cargarConversaciones(filtro as FiltroConv, qDebounced)
-      .then((r) => vigente && (setLista(r.lista), setErrorLista(""), setVistaVieja(!!r.vistaDesactualizada)))
+      .then((r) => vigente && (setLista(r.lista), setErrorLista("")))
       .catch((e) => vigente && setErrorLista(e instanceof Error ? e.message : String(e)))
       .finally(() => vigente && setBuscando(false));
     return () => {
@@ -83,27 +82,22 @@ export default function ConversacionesPage() {
   const activo = ficha.reclamo;
   const hilo = ficha.hilo;
   const estActivo: EstadoVisible | null = activo ? estadoReclamo(activo, ficha.ultimaNotif) : null;
+  // Lo último del chat es del vecino: se puede marcar como contestado sin mandarle nada
+  const esperaRespuesta = hilo.length > 0 && hilo[hilo.length - 1].direccion === "entrante";
 
-  // Sigue finalizado mientras el vecino no haya mandado nada después
-  const fin = ficha.finalizado;
-  const finalizado = !!fin && !hilo.some((m) => m.direccion === "entrante" && m.fecha > fin.finalizado_at);
-
-  async function cambiarFinalizado() {
+  async function marcar() {
     if (!reclamoId) return;
-    setCambiandoFin(true);
-    setErrorFin("");
+    setMarcando(true);
+    setErrorMarca("");
     try {
-      if (finalizado) await reabrirChat(reclamoId);
-      else {
-        await finalizarChat(reclamoId);
-        verConversacion(reclamoId);
-      }
+      await marcarContestado(reclamoId);
+      verConversacion(reclamoId);
       refrescarChats();
       ficha.refrescar();
     } catch (e) {
-      setErrorFin(e instanceof Error ? e.message : String(e));
+      setErrorMarca(e instanceof Error ? e.message : String(e));
     } finally {
-      setCambiandoFin(false);
+      setMarcando(false);
     }
   }
 
@@ -147,11 +141,6 @@ export default function ConversacionesPage() {
           </div>
         )}
         {errorLista && <div className="m-3 text-xs text-rose-600">{errorLista}</div>}
-        {vistaVieja && (
-          <div className="m-3 flex gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
-            <AlertTriangle size={15} className="shrink-0" /> Para usar "Finalizar chat" hay que volver a ejecutar <code>supabase/conversaciones.sql</code> en Supabase.
-          </div>
-        )}
         <ul className="flex-1 divide-y divide-slate-100 overflow-y-auto">
           {conversaciones.map((c) => {
             const nl = noLeido(c);
@@ -170,7 +159,6 @@ export default function ConversacionesPage() {
                     </div>
                     <div className="flex items-center gap-2">
                       <span className={`flex-1 truncate text-xs ${nl ? "text-slate-700" : "text-slate-500"}`}>{vistaPrevia(c)}</span>
-                      {c.finalizado && <CheckCircle2 size={14} className="shrink-0 text-emerald-600" aria-label="Chat finalizado" />}
                       {nl && <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-brand-600" title="No leído" />}
                     </div>
                     <div className="mt-1 flex items-center gap-1.5">
@@ -211,21 +199,32 @@ export default function ConversacionesPage() {
               </div>
             </div>
             {estActivo && <EstadoBadge estado={estActivo} />}
-            <button
-              className={`btn py-1.5 text-xs ${finalizado ? "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50" : "bg-emerald-600 text-white hover:bg-emerald-700"}`}
-              disabled={cambiandoFin}
-              onClick={cambiarFinalizado}
-              title={finalizado ? "Volver a ponerlo como pendiente" : "Lo saca de Sin contestar hasta que el vecino vuelva a mandar algo"}
-            >
-              {cambiandoFin ? <Loader2 size={14} className="animate-spin" /> : finalizado ? <RotateCcw size={14} /> : <CheckCircle2 size={14} />}
-              {finalizado ? "Reabrir" : "Finalizar chat"}
-            </button>
+            {esperaRespuesta && (
+              <button
+                className="btn border border-slate-200 bg-white py-1.5 text-xs text-slate-700 hover:bg-slate-50"
+                disabled={marcando}
+                onClick={marcar}
+                title="Lo saca de Sin contestar sin mandarle nada al vecino"
+              >
+                {marcando ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} className="text-emerald-600" />}
+                Marcar como contestado
+              </button>
+            )}
           </header>
-          {errorFin && <div className="border-b border-rose-200 bg-rose-50 px-4 py-2 text-xs text-rose-700">{errorFin}</div>}
+          {errorMarca && <div className="border-b border-rose-200 bg-rose-50 px-4 py-2 text-xs text-rose-700">{errorMarca}</div>}
 
           <div className="flex-1 overflow-y-auto px-4 py-4 md:px-8">
             {hilo.map((m, i) => {
-              const marcaFin = fin && m.fecha <= fin.finalizado_at && (i === hilo.length - 1 || hilo[i + 1].fecha > fin.finalizado_at);
+              if (m.tipo === "cierre") {
+                return (
+                  <div key={m.id} className="my-3 flex items-center gap-2 text-[11px] text-emerald-700">
+                    <span className="h-px flex-1 bg-emerald-200" />
+                    <CheckCircle2 size={13} />
+                    Marcado como contestado{m.enviadoPor ? ` por ${m.enviadoPor}` : ""} · {fechaHora(m.fecha)}
+                    <span className="h-px flex-1 bg-emerald-200" />
+                  </div>
+                );
+              }
               const sale = m.direccion === "saliente";
               const nuevoDia = i === 0 || new Date(hilo[i - 1].fecha).toDateString() !== new Date(m.fecha).toDateString();
               const op = sale && m.origen === "operador";
@@ -257,14 +256,6 @@ export default function ConversacionesPage() {
                       <div className={`mt-0.5 text-right text-[10px] not-italic ${op ? "text-brand-100" : "text-slate-400"}`}>{hora(m.fecha)}</div>
                     </div>
                   </div>
-                  {marcaFin && (
-                    <div className="my-3 flex items-center gap-2 text-[11px] text-emerald-700">
-                      <span className="h-px flex-1 bg-emerald-200" />
-                      <CheckCircle2 size={13} />
-                      Chat finalizado{fin.finalizado_por ? ` por ${fin.finalizado_por}` : ""} · {fechaHora(fin.finalizado_at)}
-                      <span className="h-px flex-1 bg-emerald-200" />
-                    </div>
-                  )}
                 </div>
               );
             })}

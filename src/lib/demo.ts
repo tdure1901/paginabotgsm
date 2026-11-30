@@ -15,7 +15,7 @@ const CALLES = ["MITRE", "SAN JUAN", "RIVADAVIA", "BELGRANO", "SARMIENTO", "9 DE
 
 const pick = <T,>(a: T[], i: number) => a[i % a.length];
 
-export function generarDemo(): { reclamos: Reclamo[]; notificaciones: Notificacion[]; mensajes: MensajeChat[]; exclusiones: Exclusion[]; finalizados: [] } {
+export function generarDemo(): { reclamos: Reclamo[]; notificaciones: Notificacion[]; mensajes: MensajeChat[]; exclusiones: Exclusion[] } {
   const now = Date.now();
   const reclamos: Reclamo[] = [];
   const notificaciones: Notificacion[] = [];
@@ -139,5 +139,5 @@ export function generarDemo(): { reclamos: Reclamo[]; notificaciones: Notificaci
       }
     });
 
-  return { reclamos, notificaciones, mensajes, exclusiones, finalizados: [] };
+  return { reclamos, notificaciones, mensajes, exclusiones };
 }

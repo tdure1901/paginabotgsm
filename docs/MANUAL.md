@@ -149,17 +149,14 @@ Los usuarios se crean en Supabase → **Authentication → Users → Add user**.
 
 - A la izquierda están los **100 chats más recientes**, del más nuevo al más viejo. El punto verde indica mensajes **no leídos**.
 - Para encontrar un chat más viejo, usá el **buscador** (nombre, teléfono o Nro. de reclamo) o los filtros: la búsqueda se hace en toda la base, no solo en los 100 que se ven.
-- Filtros: Todas, No leídas, **Sin contestar** (el último mensaje es del vecino), **Finalizados**, Respondió NO, Respondió SÍ, Otra respuesta, Esperando.
-
-**Finalizar un chat**
-
-Cuando una conversación ya está resuelta pero el vecino mandó algo que no requiere respuesta (un "gracias", un emoji, una reacción), tocá **Finalizar chat** arriba a la derecha:
-- Deja de aparecer en **Sin contestar** para todos los operadores y queda en el filtro **Finalizados** (con un ✔ en la lista).
-- En el chat queda una línea "Chat finalizado por … · fecha".
-- **Si el vecino vuelve a mandar algo** (un mensaje o una reacción), el chat vuelve solo a "Sin contestar".
-- Con **Reabrir** lo volvés a poner como pendiente a mano.
-- Finalizar no le manda nada al vecino.
+- Filtros: Todas, No leídas, **Sin contestar** (el último mensaje es del vecino), Respondió NO, Respondió SÍ, Otra respuesta, Esperando.
 - También podés abrir cualquier chat desde Monitoreo → ficha del reclamo → **Abrir conversación**.
+
+**Marcar como contestado**
+
+Si el vecino mandó algo que no necesita respuesta (un "gracias", un emoji, una reacción), tocá **Marcar como contestado** arriba a la derecha del chat. El botón aparece solo cuando lo último del chat es del vecino.
+- **No se le manda nada al vecino.** En el chat queda una línea "Marcado como contestado por … · fecha".
+- El chat sale de **Sin contestar**. Si el vecino vuelve a mandar algo, aparece de nuevo.
 - En el chat:
   - 🤖 **Bot** (verde claro): mensajes automáticos.
   - 👤 **Operador** (verde oscuro): mensajes escritos desde el panel, con el email de quien los mandó.
@@ -554,7 +551,7 @@ Para cualquier error de n8n: **Executions** → abrir la ejecución en rojo → 
 | `supabase/chat.sql` | Tabla `whatsapp_mensajes` y vista `ultima_notificacion_por_telefono`. |
 | `supabase/admin.sql` | Vista `reclamos_admin` (estado de envío de cada reclamo) y permisos de edición y borrado para la página Base de datos. |
 | `src/lib/admin.ts` | Lógica de la página Base de datos: filtros, motivos de no envío, traducción de errores de Meta, edición, borrado y reintentos. |
-| `supabase/conversaciones.sql` | Vista `conversaciones` (un chat por fila, para la lista de los 100 más recientes), tabla `whatsapp_chats_finalizados` e índices. |
+| `supabase/conversaciones.sql` | Vista `conversaciones` (un chat por fila, para la lista de los 100 más recientes) e índices. |
 | `src/lib/consultas.ts` | Todas las lecturas de la base: período de Monitoreo, límite de chats, consultas puntuales. |
 | `supabase/exclusiones.sql` | Tabla `whatsapp_exclusiones` (no elegibles). |
 | `supabase/vista_reclamos_para_notificar.sql` | **Vista con las reglas** que lee n8n. |

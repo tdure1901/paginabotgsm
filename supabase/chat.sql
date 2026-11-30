@@ -21,7 +21,11 @@ create index if not exists whatsapp_mensajes_reclamo_idx on public.whatsapp_mens
 alter table public.whatsapp_mensajes enable row level security;
 drop policy if exists "usuarios autenticados leen" on public.whatsapp_mensajes;
 create policy "usuarios autenticados leen" on public.whatsapp_mensajes for select to authenticated using (true);
--- Solo n8n escribe (con la service_role key, que no pasa por RLS). El panel no inserta directamente.
+-- Los mensajes los escribe n8n (con la service_role key, que no pasa por RLS).
+-- El panel solo puede guardar la marca "Marcado como contestado" (no se envía por WhatsApp).
+drop policy if exists "panel marca contestado" on public.whatsapp_mensajes;
+create policy "panel marca contestado" on public.whatsapp_mensajes for insert to authenticated
+  with check (tipo = 'cierre' and direccion = 'saliente' and origen = 'operador');
 
 -- Para el workflow de respuestas: la ÚLTIMA notificación enviada a cada teléfono.
 -- (El nodo "Buscar notificación" actual no garantiza traer la más reciente.)

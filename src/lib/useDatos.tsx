@@ -87,7 +87,7 @@ export function DatosProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     recargar();
     return suscribirCambios((tablas) => {
-      const chat = tablas.has("whatsapp_mensajes") || tablas.has("whatsapp_notificaciones") || tablas.has("whatsapp_chats_finalizados");
+      const chat = tablas.has("whatsapp_mensajes") || tablas.has("whatsapp_notificaciones");
       if (tablas.has("reclamos") || tablas.has("whatsapp_notificaciones")) recargarMonitoreo();
       if (tablas.has("reclamos") || tablas.has("whatsapp_notificaciones")) recargarTel();
       if (tablas.has("whatsapp_exclusiones")) recargarExcl();

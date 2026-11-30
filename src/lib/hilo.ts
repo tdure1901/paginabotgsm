@@ -7,7 +7,8 @@ export interface EventoChat {
   direccion: "saliente" | "entrante";
   origen: "bot" | "operador" | "vecino";
   contenido: string;
-  tipo: "notificacion" | "respuesta" | "mensaje" | "plantilla";
+  /** "cierre" = marca "Marcado como contestado" (no se envió por WhatsApp) */
+  tipo: "notificacion" | "respuesta" | "mensaje" | "plantilla" | "cierre";
   enviadoPor?: string;
 }
 
@@ -25,7 +26,7 @@ export function armarHilo(mensajes: MensajeChat[], notificaciones: Notificacion[
     direccion: x.direccion,
     origen: x.origen,
     contenido: x.contenido,
-    tipo: x.tipo === "plantilla" ? "plantilla" : "mensaje",
+    tipo: x.tipo === "plantilla" ? "plantilla" : x.tipo === "cierre" ? "cierre" : "mensaje",
     enviadoPor: x.enviado_por ?? undefined,
   }));
   const hayCerca = (fecha: string, pred: (x: MensajeChat) => boolean) =>

@@ -8,7 +8,7 @@
 import { leerDemo, supabase } from "./api";
 import { categoria } from "./format";
 import { esCandidato } from "./importacion";
-import type { ChatFinalizado, Conversacion, Exclusion, MensajeChat, Notificacion, Reclamo } from "./types";
+import type { Conversacion, Exclusion, MensajeChat, Notificacion, Reclamo } from "./types";
 
 export const LIMITE_CONVERSACIONES = 100;
 const PAG = 1000;
@@ -93,74 +93,53 @@ export async function obtenerReclamo(id: string): Promise<Reclamo | null> {
 
 /* ---------------- Conversaciones ---------------- */
 
-export type FiltroConv = "todas" | "sin_contestar" | "finalizados" | "si" | "no" | "respondido_otro" | "pendiente";
+export type FiltroConv = "todas" | "sin_contestar" | "si" | "no" | "respondido_otro" | "pendiente";
 
 /** Los chats más recientes (máximo 100), con búsqueda y filtro resueltos en la base */
-export async function cargarConversaciones(
-  filtro: FiltroConv = "todas",
-  busqueda = "",
-): Promise<{ lista: Conversacion[]; disponible: boolean; vistaDesactualizada?: boolean }> {
+export async function cargarConversaciones(filtro: FiltroConv = "todas", busqueda = ""): Promise<{ lista: Conversacion[]; disponible: boolean }> {
   const q = busqueda.trim().toLowerCase();
   if (!supabase) {
     const lista = conversacionesDemo()
-      .filter((c) =>
-        filtro === "todas" ? true : filtro === "sin_contestar" ? c.sin_contestar : filtro === "finalizados" ? c.finalizado : c.categoria === filtro,
-      )
+      .filter((c) => (filtro === "todas" ? true : filtro === "sin_contestar" ? c.ultima_direccion === "entrante" : c.categoria === filtro))
       .filter((c) => !q || [c.solicitante, c.numero_reclamo, c.telefono_normalizado].some((x) => x?.toLowerCase().includes(q)))
       .slice(0, LIMITE_CONVERSACIONES);
     return { lista, disponible: true };
   }
-  const armar = (nueva: boolean) => {
-    let consulta = supabase!.from("conversaciones").select("*").order("ultima_fecha", { ascending: false }).limit(LIMITE_CONVERSACIONES);
-    if (filtro === "sin_contestar") consulta = nueva ? consulta.eq("sin_contestar", true) : consulta.eq("ultima_direccion", "entrante");
-    else if (filtro === "finalizados") consulta = consulta.eq("finalizado", true);
-    else if (filtro !== "todas") consulta = consulta.eq("categoria", filtro);
-    if (q) {
-      const t = q.replace(/[%,()*]/g, " ").trim();
-      consulta = consulta.or(`solicitante.ilike.*${t}*,numero_reclamo.ilike.*${t}*,telefono_normalizado.ilike.*${t.replace(/\D/g, "") || t}*`);
-    }
-    return consulta;
-  };
-  let { data, error } = await armar(true);
-  let vistaDesactualizada = false;
-  // La vista todavía no tiene las columnas de "finalizado": se usa el filtro anterior
-  if (error && /(sin_contestar|finalizado)/.test(error.message)) {
-    vistaDesactualizada = true;
-    if (filtro === "finalizados") return { lista: [], disponible: true, vistaDesactualizada };
-    ({ data, error } = await armar(false));
+  let consulta = supabase.from("conversaciones").select("*").order("ultima_fecha", { ascending: false }).limit(LIMITE_CONVERSACIONES);
+  if (filtro === "sin_contestar") consulta = consulta.eq("ultima_direccion", "entrante");
+  else if (filtro !== "todas") consulta = consulta.eq("categoria", filtro);
+  if (q) {
+    const t = q.replace(/[%,()*]/g, " ").trim();
+    consulta = consulta.or(`solicitante.ilike.*${t}*,numero_reclamo.ilike.*${t}*,telefono_normalizado.ilike.*${t.replace(/\D/g, "") || t}*`);
   }
+  const { data, error } = await consulta;
   if (error) {
     // La vista todavía no se creó
     if (/conversaciones/.test(error.message) && /(does not exist|not find|schema cache)/i.test(error.message)) return { lista: [], disponible: false };
     throw error;
   }
-  return { lista: (data as Conversacion[]).map(aStr), disponible: true, vistaDesactualizada };
+  return { lista: (data as Conversacion[]).map(aStr), disponible: true };
 }
 
 /** Hilo completo de UN reclamo: mensajes + avisos/respuestas anteriores a whatsapp_mensajes */
-export async function cargarHilo(
-  reclamoId: string,
-): Promise<{ mensajes: MensajeChat[]; notificaciones: Notificacion[]; chatDisponible: boolean; finalizado: ChatFinalizado | null }> {
+export async function cargarHilo(reclamoId: string): Promise<{ mensajes: MensajeChat[]; notificaciones: Notificacion[]; chatDisponible: boolean }> {
   if (!supabase) {
     const d = leerDemo();
     return {
       mensajes: d.mensajes.filter((m) => m.reclamo_id === reclamoId),
       notificaciones: d.notificaciones.filter((n) => n.reclamo_id === reclamoId),
       chatDisponible: true,
-      finalizado: d.finalizados.find((f) => f.reclamo_id === reclamoId) ?? null,
     };
   }
-  const [m, n, f] = await Promise.all([
+  const [m, n] = await Promise.all([
     supabase.from("whatsapp_mensajes").select("*").eq("reclamo_id", reclamoId).order("created_at"),
     supabase.from("whatsapp_notificaciones").select(COLS_NOTIF).eq("reclamo_id", reclamoId).order("created_at"),
-    supabase.from("whatsapp_chats_finalizados").select("*").eq("reclamo_id", reclamoId).maybeSingle(),
   ]);
   if (n.error) throw n.error;
   return {
     mensajes: m.error ? [] : (m.data as MensajeChat[]).map(aStr),
     notificaciones: (n.data as unknown as Notificacion[]).map(aStr),
     chatDisponible: !m.error,
-    finalizado: f.error || !f.data ? null : aStr(f.data as ChatFinalizado),
   };
 }
 
@@ -201,18 +180,9 @@ function conversacionesDemo(): Conversacion[] {
     const p = ultimaN.get(n.reclamo_id);
     if (!p || n.created_at >= p.created_at) ultimaN.set(n.reclamo_id, n);
   }
-  const fin = new Map(d.finalizados.map((f) => [f.reclamo_id, f]));
   for (const c of out.values()) {
     const n = ultimaN.get(c.reclamo_id);
     if (n) Object.assign(c, { notif_estado: n.estado, notif_respuesta: n.respuesta_usuario, categoria: categoria(n) });
-    const f = fin.get(c.reclamo_id);
-    const finalizado = !!f && (!c.ultima_entrada || c.ultima_entrada <= f.finalizado_at);
-    Object.assign(c, {
-      finalizado_at: f?.finalizado_at ?? null,
-      finalizado_por: f?.finalizado_por ?? null,
-      finalizado,
-      sin_contestar: c.ultima_direccion === "entrante" && !finalizado,
-    });
   }
   return [...out.values()].sort((a, b) => b.ultima_fecha.localeCompare(a.ultima_fecha));
 }
@@ -301,7 +271,7 @@ export async function buscarExistentes(nros: string[]): Promise<Map<string, Exis
 
 /* ---------------- Tiempo real ---------------- */
 
-export type Tabla = "reclamos" | "whatsapp_notificaciones" | "whatsapp_mensajes" | "whatsapp_exclusiones" | "whatsapp_chats_finalizados";
+export type Tabla = "reclamos" | "whatsapp_notificaciones" | "whatsapp_mensajes" | "whatsapp_exclusiones";
 
 /** Avisa qué tabla cambió (agrupando cambios seguidos para no recargar de más) */
 export function suscribirCambios(onChange: (tablas: Set<Tabla>) => void): () => void {
@@ -309,7 +279,7 @@ export function suscribirCambios(onChange: (tablas: Set<Tabla>) => void): () => 
   let t: ReturnType<typeof setTimeout> | undefined;
   let pendientes = new Set<Tabla>();
   const ch = supabase.channel("panel-reclamos");
-  for (const table of ["reclamos", "whatsapp_notificaciones", "whatsapp_mensajes", "whatsapp_exclusiones", "whatsapp_chats_finalizados"] as Tabla[]) {
+  for (const table of ["reclamos", "whatsapp_notificaciones", "whatsapp_mensajes", "whatsapp_exclusiones"] as Tabla[]) {
     ch.on("postgres_changes", { event: "*", schema: "public", table }, () => {
       pendientes.add(table);
       clearTimeout(t);

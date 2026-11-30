@@ -54,7 +54,7 @@ export interface MensajeChat {
   direccion: "saliente" | "entrante";
   origen: "bot" | "operador" | "vecino";
   contenido: string;
-  /** "texto" | "plantilla" desde el panel; desde WhatsApp, el tipo de Meta ("text", "button", "reaction", "image"…) */
+  /** "texto" | "plantilla" | "cierre" (marca de contestado) desde el panel; desde WhatsApp, el tipo de Meta */
   tipo?: string | null;
   enviado_por?: string | null;
 }
@@ -83,18 +83,4 @@ export interface Conversacion {
   notif_estado: string | null;
   notif_respuesta: string | null;
   categoria: "pendiente" | "si" | "no" | "sin_respuesta" | "respondido_otro" | "error" | "otro" | null;
-  /** Marcado como finalizado desde el panel (null si nunca se finalizó) */
-  finalizado_at?: string | null;
-  finalizado_por?: string | null;
-  /** true si está finalizado y el vecino no volvió a escribir después */
-  finalizado?: boolean;
-  /** El último mensaje real (sin contar reacciones) es del vecino y no está finalizado */
-  sin_contestar?: boolean;
-}
-
-/** Fila de `whatsapp_chats_finalizados` */
-export interface ChatFinalizado {
-  reclamo_id: string;
-  finalizado_at: string;
-  finalizado_por: string | null;
 }
