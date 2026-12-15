@@ -51,6 +51,80 @@ export const PLANTILLAS: Plantilla[] = [
     parametros: [],
     texto: () => TEXTO_OTRA_RESPUESTA,
   },
+  {
+    nombre: "respuesta_no_resuelto",
+    idioma: "es_AR",
+    titulo: "Pedir detalle (respondió que NO se solucionó)",
+    parametros: [],
+    texto: () => `¡Buen día!
+
+Lamentamos que el problema todavía no se haya solucionado. Para poder realizar el seguimiento correspondiente, te pedimos que nos indiques *qué aspectos de tu reclamo siguen sin resolverse*.
+
+Por favor, detallá la situación mediante un mensaje de texto. Recordá que este chatbot no puede recibir ni interpretar audios o videos.
+
+Muchas gracias por avisarnos.`,
+  },
+  {
+    nombre: "solo_mensajes_texto",
+    idioma: "es_AR",
+    titulo: "Aviso: el chatbot solo recibe texto",
+    parametros: [],
+    texto: () => `¡Buen día!
+
+Te contamos que este chatbot únicamente puede recibir y procesar mensajes de texto. Por el momento, no es posible visualizar ni interpretar audios, imágenes o videos.
+
+Te pedimos que cualquier información que quieras compartir la envíes por escrito.
+
+Muchas gracias.`,
+  },
+  {
+    nombre: "area_no_corresponde",
+    idioma: "es_AR",
+    titulo: "Consulta de un área que no es Espacio Público",
+    parametros: [],
+    texto: () => `¡Buen día!
+
+Te contamos que este chatbot pertenece a la *Secretaría de Espacio Público de la Municipalidad de General San Martín* y está destinado exclusivamente al seguimiento de temas relacionados con las siguientes áreas:
+
+- Higiene Urbana.
+- Parques y Paseos.
+- Defensa Civil.
+- Alumbrado Público.
+
+Por este motivo, este canal no recibe reclamos ni gestiona consultas correspondientes a otras áreas municipales.
+
+¡Muchas gracias por tu comprensión!`,
+  },
+  {
+    nombre: "finalidad_chatbot",
+    idioma: "es_AR",
+    titulo: "Aclaración: para qué sirve este chatbot",
+    parametros: [{ label: "Nro. de reclamo", valor: (r) => r.numero_reclamo }],
+    texto: ([nro]) => `¡Buen día!
+
+Te contamos que este canal está destinado exclusivamente al seguimiento y control del reclamo *N.º ${nro}*.
+
+Nuestro objetivo es conocer tu opinión sobre la intervención realizada y saber si el problema fue solucionado satisfactoriamente.
+
+Es importante aclarar que este chatbot no funciona como una vía de recepción de nuevos reclamos o solicitudes, sino como una herramienta para evaluar y hacer seguimiento de las respuestas brindadas por el Área de Espacio Público.
+
+¡Muchas gracias por tu tiempo y colaboración!`,
+  },
+  {
+    nombre: "reclamo_solucionado",
+    idioma: "es_AR",
+    titulo: "Avisar que el reclamo fue solucionado",
+    parametros: [{ label: "Nro. de reclamo", valor: (r) => r.numero_reclamo }],
+    texto: ([nro]) => `¡Buen día!
+
+Queremos informarte que desde el Área de Espacio Público se realizó la intervención correspondiente y el problema informado en tu reclamo fue solucionado.
+
+📋 *N.º de reclamo: ${nro}*
+
+Nos alegra poder brindarte una respuesta y seguimos trabajando diariamente para mejorar los espacios públicos y los servicios de nuestra ciudad.
+
+¡Muchas gracias por avisarnos y por tu tiempo!`,
+  },
 ];
 
 /** Texto exacto de la plantilla aviso_reclamo (el encabezado es fijo; el cuerpo lleva 4 variables) */
