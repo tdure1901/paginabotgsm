@@ -127,7 +127,7 @@ Nos alegra poder brindarte una respuesta y seguimos trabajando diariamente para 
   },
 ];
 
-/** Texto exacto de la plantilla aviso_reclamo (el encabezado es fijo; el cuerpo lleva 4 variables) */
+/** Texto exacto de la plantilla aviso_reclamo: encabezado fijo, cuerpo con 4 variables y pie (botones aparte) */
 export function textoAvisoReclamo(nombre: string, nro: string, motivo: string, ubicacion: string) {
   return `Espacio Público – Municipalidad de General San Martín
 Hola ${nombre}, ¿cómo estás?
@@ -140,11 +140,13 @@ Nos comunicamos desde el equipo de Espacio Público, para informarte que hemos f
 
 Nos interesa conocer si la intervención realizada solucionó satisfactoriamente el problema informado.
 ¿Tu reclamo fue solucionado?
-Tu respuesta nos ayuda a realizar el seguimiento de los reclamos y mejorar la atención a los vecinos.`;
+Tu respuesta nos ayuda a realizar el seguimiento de los reclamos y mejorar la atención a los vecinos.
+Este numero es solo un bot. Responder con las opciones.`;
 }
 
-/** Texto de la plantilla otro_respuesta (sin variables). Tiene que ser IGUAL al aprobado en Meta. */
-export const TEXTO_OTRA_RESPUESTA = `Este es un canal dedicado únicamente a hacer el seguimiento del reclamo indicado en el primer mensaje.
+/** Texto de la plantilla otro_respuesta (encabezado + cuerpo, sin variables). Tiene que ser IGUAL al aprobado en Meta. */
+export const TEXTO_OTRA_RESPUESTA = `Espacio Público – Municipalidad de General San Martín
+Este es un canal dedicado únicamente a hacer el seguimiento del reclamo indicado en el primer mensaje.
 Si tenés dudas sobre otro reclamo o querés hacer un reclamo nuevo, te pedimos que te acerques al Centro de Atención Vecinal (CAV) más cercano a tu domicilio.
 Más información en el siguiente link:
 https://www.sanmartin.gob.ar/red-de-centros-de-atencion-vecinal`;
