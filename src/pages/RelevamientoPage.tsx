@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { AlertTriangle, Download, FileSpreadsheet, Info, Loader2, MessageCircle, RefreshCw, X } from "lucide-react";
 import { PageHeader, Vacio } from "../components/ui";
@@ -6,22 +6,25 @@ import { fecha, fechaHora, nombreLindo, telefonoLindo } from "../lib/format";
 import { cargarRelevamiento, exportar, type FilaRelevamiento, type FiltrosRelevamiento } from "../lib/relevamiento";
 import { marcarExportados } from "../lib/api";
 import { useDatos } from "../lib/useDatos";
+import { normalizarMotivo } from "../lib/importacion";
 
 export default function RelevamientoPage() {
   const { versionChat } = useDatos();
   const [filtros, setFiltros] = useState<FiltrosRelevamiento>({ soloNuncaExportados: true, soloConDetalle: false, desde: "", hasta: "" });
-  const [filas, setFilas] = useState<FilaRelevamiento[]>([]);
+  const [todas, setTodas] = useState<FilaRelevamiento[]>([]);
   const [disponible, setDisponible] = useState(true);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
   const [aviso, setAviso] = useState("");
   const [exportando, setExportando] = useState<"xlsx" | "csv" | null>(null);
+  // Área = motivo del reclamo (se compara sin mayúsculas ni acentos)
+  const [area, setArea] = useState("");
 
   const cargar = useCallback(async () => {
     setCargando(true);
     try {
       const r = await cargarRelevamiento(filtros);
-      setFilas(r.filas);
+      setTodas(r.filas);
       setDisponible(r.disponible);
       setError("");
     } catch (e) {
@@ -35,6 +38,8 @@ export default function RelevamientoPage() {
     cargar();
   }, [cargar, versionChat]);
 
+  const areas = useMemo(() => [...new Set(todas.map((f) => normalizarMotivo(f.motivo)).filter(Boolean))].sort(), [todas]);
+  const filas = useMemo(() => (area ? todas.filter((f) => normalizarMotivo(f.motivo) === area) : todas), [todas, area]);
   const sinDetalle = filas.filter((f) => !f.relevamiento_detalle).length;
   const yaExportados = filas.filter((f) => f.relevamiento_exportado_at).length;
 
@@ -85,6 +90,17 @@ export default function RelevamientoPage() {
               Todos
             </button>
           </div>
+          <label className="block">
+            <span className="mb-1 block text-xs font-medium text-slate-600">Área (motivo)</span>
+            <select className="input w-auto py-1.5" value={area} onChange={(e) => setArea(e.target.value)}>
+              <option value="">Todas las áreas</option>
+              {areas.map((a) => (
+                <option key={a} value={a}>
+                  {a}
+                </option>
+              ))}
+            </select>
+          </label>
           <label className="block">
             <span className="mb-1 block text-xs font-medium text-slate-600">Respondió NO desde</span>
             <input type="date" className="input py-1.5" value={filtros.desde} onChange={(e) => setFiltros({ ...filtros, desde: e.target.value })} />

@@ -260,6 +260,7 @@ Si el vecino tocó SÍ o NO por error, en el chat tocá **Cambiar respuesta**. U
 
 En la página Relevamiento:
 - **Nunca exportados / Todos:** por defecto se ven solo los que nunca se exportaron, para no repetirlos.
+- **Área (motivo):** muestra y exporta solo los reclamos de un motivo (ALUMBRADO PUBLICO, ARBOL, etc.).
 - **Fechas:** filtran por la fecha en que el vecino respondió NO.
 - **Solo con detalle elegido:** deja afuera los que todavía no tienen detalle.
 - **Exportar XLSX** o **CSV** exporta **lo que se ve en la lista**. Antes de descargar, un cartel indica cuántos se exportan, cuántos no tienen detalle y cuántos ya se habían exportado.
@@ -355,6 +356,20 @@ where translate(upper(regexp_replace(trim(motivo), '\s+', ' ', 'g')), 'ÁÉÍÓ�
 ## 5. Cómo agregar una plantilla de WhatsApp
 
 Las plantillas se usan para **iniciar** o **reabrir** conversaciones (fuera de la ventana de 24 hs). Tienen que estar **aprobadas por Meta** antes de usarlas.
+
+### Plantillas que hay hoy
+
+| Nombre en Meta | En el panel | Datos que completa |
+|---|---|---|
+| `aviso_reclamo` | Reenviar aviso del reclamo (¿se resolvió?) | Nombre, nro. de reclamo, motivo, ubicación |
+| `retomar_conversacion` | Retomar la conversación | Nombre, nro. de reclamo |
+| `respuesta_no_resuelto` | Pedir detalle (respondió que NO se solucionó) | — |
+| `solo_mensajes_texto` | Aviso: el chatbot solo recibe texto | — |
+| `area_no_corresponde` | Consulta de un área que no es Espacio Público | — |
+| `finalidad_chatbot` | Solo para este reclamo (derivar al CAV) | Nro. de reclamo |
+| `reclamo_solucionado` | Avisar que el reclamo fue solucionado | Nro. de reclamo |
+
+Una plantilla que todavía no está aprobada en Meta aparece igual en el panel, pero al enviarla da el error "La plantilla no existe o no está aprobada".
 
 ### Paso 1: crearla en Meta
 

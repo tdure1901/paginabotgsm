@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Clock, FileText, Info, Loader2, SendHorizontal, Zap } from "lucide-react";
 import { enviarMensaje, type EnvioChat } from "../lib/api";
 import { PLANTILLAS, VENTANA_MS } from "../lib/plantillas";
+import TextoWhatsApp from "./TextoWhatsApp";
 import type { Reclamo } from "../lib/types";
 
 const RESPUESTAS_RAPIDAS = [
@@ -150,7 +151,7 @@ export default function Composer({ reclamo, ultimaEntrada, bloqueo, onEnviado }:
           <div className="flex items-end gap-2">
             <div className="max-h-64 flex-1 overflow-y-auto rounded-xl bg-brand-50 px-3 py-2 text-sm whitespace-pre-wrap text-slate-700">
               <div className="mb-0.5 text-[10px] font-semibold text-brand-700 uppercase">Vista previa · {p.nombre}</div>
-              {vista}
+              <TextoWhatsApp texto={vista} />
             </div>
             <button className="btn-primary h-10" disabled={enviando} onClick={enviar}>
               {enviando ? <Loader2 size={18} className="animate-spin" /> : <SendHorizontal size={18} />} Enviar plantilla

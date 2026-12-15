@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { AlertTriangle, ArrowLeft, ArrowLeftRight, Bot, CheckCircle2, ClipboardList, FileText, Loader2, MapPin, Phone, Pin, Search, SendHorizontal, UserRound, X } from "lucide-react";
 import { Avatar, EstadoBadge, Vacio } from "../components/ui";
 import Composer from "../components/Composer";
+import TextoWhatsApp from "../components/TextoWhatsApp";
 import { useDatos } from "../lib/useDatos";
 import { useFicha } from "../lib/useFicha";
 import { ESTADOS, estadoReclamo, fechaHora, hora, nombreLindo, telefonoLindo, v, type EstadoVisible } from "../lib/format";
@@ -291,7 +292,9 @@ export default function ConversacionesPage() {
                           )}
                         </div>
                       )}
-                      <div className="whitespace-pre-wrap">{m.contenido}</div>
+                      <div className="whitespace-pre-wrap">
+                        <TextoWhatsApp texto={m.contenido} />
+                      </div>
                       <div className={`mt-0.5 text-right text-[10px] not-italic ${op ? "text-brand-100" : "text-slate-400"}`}>{hora(m.fecha)}</div>
                       {!sale && esDetalle(m) && (
                         <div className="mt-1 flex items-center gap-1 border-t border-amber-100 pt-1 text-[10px] font-semibold text-amber-700 uppercase">
