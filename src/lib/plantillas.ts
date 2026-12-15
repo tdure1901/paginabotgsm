@@ -132,10 +132,18 @@ Este numero es solo un bot. Responder con las opciones.`;
 /** Texto de la plantilla finalidad_chatbot (encabezado + cuerpo con el nro. de reclamo). Tiene que ser IGUAL al aprobado en Meta. */
 export function textoFinalidad(nro: string) {
   return `Espacio Público – Municipalidad de General San Martín
-Este es un canal dedicado únicamente a hacer el seguimiento de tu reclamo N.º ${nro}, indicado en el primer mensaje.
-Si tenés dudas sobre otro reclamo o querés hacer un reclamo nuevo, te pedimos que te acerques al Centro de Atención Vecinal (CAV) más cercano a tu domicilio.
+¡Buen día!
+
+Te contamos que este canal está destinado exclusivamente al seguimiento y control del reclamo *N.º ${nro}*.
+
+Nuestro objetivo es conocer tu opinión sobre la intervención realizada y saber si el problema fue solucionado satisfactoriamente.
+
+Este chatbot no funciona como una vía de recepción de nuevos reclamos o solicitudes. Si tenés dudas sobre otro reclamo o querés hacer un reclamo nuevo, te pedimos que te acerques al Centro de Atención Vecinal (CAV) más cercano a tu domicilio.
+
 Más información en el siguiente link:
-https://www.sanmartin.gob.ar/red-de-centros-de-atencion-vecinal`;
+https://www.sanmartin.gob.ar/red-de-centros-de-atencion-vecinal
+
+¡Muchas gracias por tu tiempo y colaboración!`;
 }
 
 /** Ventana de atención de WhatsApp: 24 hs desde el último mensaje del vecino */
