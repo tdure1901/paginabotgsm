@@ -363,11 +363,10 @@ Las plantillas se usan para **iniciar** o **reabrir** conversaciones (fuera de l
 |---|---|---|
 | `aviso_reclamo` | Reenviar aviso del reclamo (¿se resolvió?) | Nombre, nro. de reclamo, motivo, ubicación |
 | `retomar_conversacion` | Retomar la conversación | Nombre, nro. de reclamo |
-| `otro_respuesta` | Solo para este reclamo (derivar al CAV) | — |
 | `respuesta_no_resuelto` | Pedir detalle (respondió que NO se solucionó) | — |
 | `solo_mensajes_texto` | Aviso: el chatbot solo recibe texto | — |
 | `area_no_corresponde` | Consulta de un área que no es Espacio Público | — |
-| `finalidad_chatbot` | Aclaración: para qué sirve este chatbot | Nro. de reclamo |
+| `finalidad_chatbot` | Solo para este reclamo (derivar al CAV) | Nro. de reclamo |
 | `reclamo_solucionado` | Avisar que el reclamo fue solucionado | Nro. de reclamo |
 
 Una plantilla que todavía no está aprobada en Meta aparece igual en el panel, pero al enviarla da el error "La plantilla no existe o no está aprobada".

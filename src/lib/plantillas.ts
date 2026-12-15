@@ -45,13 +45,6 @@ export const PLANTILLAS: Plantilla[] = [
     texto: ([nombre, nro, motivo, ubicacion]) => textoAvisoReclamo(nombre, nro, motivo, ubicacion),
   },
   {
-    nombre: "otro_respuesta",
-    idioma: "es_AR",
-    titulo: "Solo para este reclamo (derivar al CAV)",
-    parametros: [],
-    texto: () => TEXTO_OTRA_RESPUESTA,
-  },
-  {
     nombre: "respuesta_no_resuelto",
     idioma: "es_AR",
     titulo: "Pedir detalle (respondió que NO se solucionó)",
@@ -98,17 +91,9 @@ Por este motivo, este canal no recibe reclamos ni gestiona consultas correspondi
   {
     nombre: "finalidad_chatbot",
     idioma: "es_AR",
-    titulo: "Aclaración: para qué sirve este chatbot",
+    titulo: "Solo para este reclamo (derivar al CAV)",
     parametros: [{ label: "Nro. de reclamo", valor: (r) => r.numero_reclamo }],
-    texto: ([nro]) => `¡Buen día!
-
-Te contamos que este canal está destinado exclusivamente al seguimiento y control del reclamo *N.º ${nro}*.
-
-Nuestro objetivo es conocer tu opinión sobre la intervención realizada y saber si el problema fue solucionado satisfactoriamente.
-
-Es importante aclarar que este chatbot no funciona como una vía de recepción de nuevos reclamos o solicitudes, sino como una herramienta para evaluar y hacer seguimiento de las respuestas brindadas por el Área de Espacio Público.
-
-¡Muchas gracias por tu tiempo y colaboración!`,
+    texto: ([nro]) => textoFinalidad(nro),
   },
   {
     nombre: "reclamo_solucionado",
@@ -144,12 +129,14 @@ Tu respuesta nos ayuda a realizar el seguimiento de los reclamos y mejorar la at
 Este numero es solo un bot. Responder con las opciones.`;
 }
 
-/** Texto de la plantilla otro_respuesta (encabezado + cuerpo, sin variables). Tiene que ser IGUAL al aprobado en Meta. */
-export const TEXTO_OTRA_RESPUESTA = `Espacio Público – Municipalidad de General San Martín
-Este es un canal dedicado únicamente a hacer el seguimiento del reclamo indicado en el primer mensaje.
+/** Texto de la plantilla finalidad_chatbot (encabezado + cuerpo con el nro. de reclamo). Tiene que ser IGUAL al aprobado en Meta. */
+export function textoFinalidad(nro: string) {
+  return `Espacio Público – Municipalidad de General San Martín
+Este es un canal dedicado únicamente a hacer el seguimiento de tu reclamo N.º ${nro}, indicado en el primer mensaje.
 Si tenés dudas sobre otro reclamo o querés hacer un reclamo nuevo, te pedimos que te acerques al Centro de Atención Vecinal (CAV) más cercano a tu domicilio.
 Más información en el siguiente link:
 https://www.sanmartin.gob.ar/red-de-centros-de-atencion-vecinal`;
+}
 
 /** Ventana de atención de WhatsApp: 24 hs desde el último mensaje del vecino */
 export const VENTANA_MS = 24 * 60 * 60 * 1000;
